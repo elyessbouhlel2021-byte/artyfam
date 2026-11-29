@@ -33,7 +33,7 @@ function StockPage() {
     <div className="min-h-screen bg-surface">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
         <h1 className="text-xl font-display">Stock</h1>
-        <Link to="/admin/" className="text-sm text-muted-foreground underline underline-offset-4">Tableau de bord</Link>
+        <Link to="/admin" className="text-sm text-muted-foreground underline underline-offset-4">Tableau de bord</Link>
       </header>
       <main className="container-page max-w-4xl py-8">
         <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">

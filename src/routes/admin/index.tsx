@@ -45,7 +45,7 @@ function AdminDashboard() {
                 <p className="mt-1 text-sm text-muted-foreground">{c.desc}</p>
               </>
             );
-            return c.to ? (
+            return (
               <Link
                 key={c.title}
                 to={c.to}
@@ -53,10 +53,6 @@ function AdminDashboard() {
               >
                 {content}
               </Link>
-            ) : (
-              <div key={c.title} className="rounded-lg border bg-card p-6">
-                {content}
-              </div>
             );
           })}
         </div>
