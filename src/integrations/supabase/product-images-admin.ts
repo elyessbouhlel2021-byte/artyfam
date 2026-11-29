@@ -13,6 +13,7 @@ export interface ProductImage {
   storage_path: string;
   sort_order: number;
   is_primary: boolean;
+  option_value_id: string | null;
   url: string;
 }
 
@@ -22,6 +23,7 @@ interface RawImage {
   storage_path: string;
   sort_order: number;
   is_primary: boolean;
+  option_value_id: string | null;
 }
 
 export function publicUrl(path: string): string {
@@ -39,7 +41,7 @@ export function checkFile(file: File): string | null {
 export async function listImages(productId: string): Promise<ProductImage[]> {
   const { data, error } = await db
     .from("product_images")
-    .select("id, product_id, storage_path, sort_order, is_primary")
+    .select("id, product_id, storage_path, sort_order, is_primary, option_value_id")
     .eq("product_id", productId)
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
@@ -74,6 +76,12 @@ export async function uploadImage(productId: string, file: File): Promise<void> 
     await db.storage.from(BUCKET).remove([path]);
     throw new Error(describeDbError(error));
   }
+}
+
+export async function setImageColor(imageId: string, valueId: string | null): Promise<void> {
+  const { data, error } = await db.from("product_images").update({ option_value_id: valueId }).eq("id", imageId).select("id");
+  if (error) throw new Error(describeDbError(error));
+  if (!data || data.length === 0) throw new Error("Mise à jour refusée ou image introuvable.");
 }
 
 export async function setPrimaryImage(productId: string, imageId: string): Promise<void> {

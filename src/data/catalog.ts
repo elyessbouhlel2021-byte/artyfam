@@ -35,6 +35,8 @@ export interface Product {
   featured?: boolean | undefined;
   images?: string[] | undefined;
   stock?: { TND: Availability; EUR: Availability } | undefined;
+  markets?: ("TND" | "EUR")[] | undefined;
+  variantStock?: { colorKey: string | null; size: string | null; TND: boolean; EUR: boolean }[] | undefined;
 }
 
 export interface Banner {

@@ -38,7 +38,7 @@ interface RawProduct {
   created_at: string;
 }
 
-interface RawImage { product_id: string; storage_path: string; sort_order: number; is_primary: boolean }
+interface RawImage { product_id: string; storage_path: string; sort_order: number; is_primary: boolean; option_value_id: string | null }
 interface RawPrice {
   product_id: string;
   market: "TN" | "IT";
@@ -102,7 +102,7 @@ async function loadExtras(ids: string[]) {
     return { images: new Map<string, RawImage[]>(), prices: new Map<string, RawPrice[]>(), groups: new Map<string, RawGroup[]>(), variants: new Map<string, RawVariant[]>() };
   }
   const [img, pr, gr, va] = await Promise.all([
-    sb.from("product_images").select("product_id, storage_path, sort_order, is_primary").in("product_id", ids).order("sort_order", { ascending: true }),
+    sb.from("product_images").select("product_id, storage_path, sort_order, is_primary, option_value_id").in("product_id", ids).order("sort_order", { ascending: true }),
     sb.from("product_market_prices")
       .select("product_id, market, price, original_price, promo_starts_at, promo_ends_at, promo_label_fr, promo_label_it, promo_label_ar")
       .in("product_id", ids),
@@ -151,6 +151,7 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
   const now = Date.now();
 
   return rows.map((p): Product => {
+    const imgRows = [...(x.images.get(p.id) ?? [])].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order);
     const imgs = [...(x.images.get(p.id) ?? [])]
       .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
       .map((i) => publicUrl(i.storage_path));
@@ -170,14 +171,35 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
       key: v.value_fr.trim().toLowerCase(),
       hex: v.hex ?? "#808080",
       name: l10n(v.value_fr, v.value_it, v.value_ar),
-      images: imgs,
+      images: (() => {
+        const own = imgRows.filter((i) => i.option_value_id === v.id);
+        const shared = imgRows.filter((i) => !i.option_value_id);
+        const use = own.length ? [...own, ...shared] : imgRows;
+        return use.map((i) => publicUrl(i.storage_path));
+      })(),
     }));
     const sizes = sortedValues(textGroup).map((v) => v.value_fr);
 
     const variants = x.variants.get(p.id) ?? [];
     const avail = (flag: (v: RawVariant) => boolean): Availability =>
       variants.length === 0 || variants.some(flag) ? "in_stock" : "out";
-    const stock = { TND: avail((v) => v.in_stock_tn), EUR: avail((v) => v.in_stock_it) };
+    const offered: ("TND" | "EUR")[] | undefined =
+      prices.length === 0 ? undefined : ([tn ? "TND" : null, it ? "EUR" : null].filter((m) => m !== null) as ("TND" | "EUR")[]);
+    const stock = {
+      TND: offered && !offered.includes("TND") ? "out" : avail((v) => v.in_stock_tn),
+      EUR: offered && !offered.includes("EUR") ? "out" : avail((v) => v.in_stock_it),
+    } as { TND: Availability; EUR: Availability };
+    const colorIds = new Map(sortedValues(colorGroup).map((v) => [v.id, v.value_fr.trim().toLowerCase()] as const));
+    const sizeIds = new Map(sortedValues(textGroup).map((v) => [v.id, v.value_fr] as const));
+    const variantStock = variants.map((v) => {
+      const ids = v.value_ids ?? [];
+      return {
+        colorKey: ids.map((i) => colorIds.get(i)).find(Boolean) ?? null,
+        size: ids.map((i) => sizeIds.get(i)).find(Boolean) ?? null,
+        TND: v.in_stock_tn,
+        EUR: v.in_stock_it,
+      };
+    });
 
     return {
       slug: p.id,
@@ -194,6 +216,8 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
       featured: false,
       images: imgs,
       stock,
+      markets: offered,
+      variantStock,
     };
   });
 }

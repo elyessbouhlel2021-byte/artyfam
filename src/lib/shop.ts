@@ -36,6 +36,7 @@ export function queryCatalog(query: CatalogQuery, market: MarketCode, products: 
   let list = products.filter((p) => {
     if (q && !Object.values(p.name).some((n) => n.toLowerCase().includes(q))) return false;
     if (query.cat && p.category !== query.cat) return false;
+    if (p.markets && !p.markets.includes(MARKETS[market].currency)) return false;
     const price = unitPrice(p, market);
     if (query.min != null && price < query.min) return false;
     if (query.max != null && price > query.max) return false;

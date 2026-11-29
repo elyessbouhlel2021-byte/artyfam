@@ -11,6 +11,7 @@ import {
   type ProductStatus,
 } from "@/integrations/supabase/products-admin";
 import { ProductImages } from "./ProductImages";
+import { translateText } from "@/lib/translate";
 import { PricesPanel } from "./PricesPanel";
 import { ProductOptions } from "./ProductOptions";
 import { StockPanel } from "./StockPanel";
@@ -79,6 +80,29 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
 
   const set = <K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
+
+  const [translating, setTranslating] = useState(false);
+  const autoTranslate = async () => {
+    setTranslating(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const next = { ...values };
+      if (!next.nameFr.trim()) throw new Error("Écrivez d'abord le nom en français.");
+      if (!next.nameIt.trim()) next.nameIt = await translateText(next.nameFr, "it");
+      if (!next.nameAr.trim()) next.nameAr = await translateText(next.nameFr, "ar");
+      if (next.descriptionFr.trim()) {
+        if (!next.descriptionIt.trim()) next.descriptionIt = await translateText(next.descriptionFr, "it");
+        if (!next.descriptionAr.trim()) next.descriptionAr = await translateText(next.descriptionFr, "ar");
+      }
+      setValues(next);
+      setNotice("Traductions ajoutées : vérifiez-les puis cliquez sur Enregistrer.");
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     let n = i;
@@ -154,6 +178,10 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                 <>
                   <fieldset className="space-y-3">
                     <legend className="mb-2 text-sm font-semibold">Nom du produit</legend>
+                    <button type="button" onClick={() => void autoTranslate()} disabled={translating}
+                      className="inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:opacity-50">
+                      {translating ? "Traduction…" : "Traduire automatiquement (IT / AR)"}
+                    </button>
                     <div>
                       <label htmlFor={`${uid}-nfr`} className={labelCls}>Français *</label>
                       <input id={`${uid}-nfr`} className={inputCls} value={values.nameFr} maxLength={200} onChange={(e) => set("nameFr", e.target.value)} />

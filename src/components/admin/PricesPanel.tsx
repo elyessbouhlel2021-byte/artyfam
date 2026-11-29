@@ -56,7 +56,7 @@ export function PricesPanel({ productId }: { productId: string }) {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Chaque marché a son propre prix et sa propre promotion. Un marché désactivé n'est pas proposé aux clients.
+        Chaque marché a son propre prix et sa propre promotion. Un marché avec un prix est publié automatiquement (Italie seule, Tunisie seule, ou les deux). Décochez « Marché actif » pour le retirer de la vente.
         Ces prix sont enregistrés par le bouton ci-dessous, indépendamment du bouton « Enregistrer » du produit.
       </p>
 
@@ -78,7 +78,7 @@ export function PricesPanel({ productId }: { productId: string }) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor={`${id}-price`} className={labelCls}>Prix ({currency})</label>
-                <input id={`${id}-price`} inputMode="decimal" className={inputCls} value={f.price} onChange={(e) => set(code, "price", e.target.value)} />
+                <input id={`${id}-price`} inputMode="decimal" className={inputCls} value={f.price} onChange={(e) => { const v = e.target.value; set(code, "price", v); set(code, "active", Number(v.trim().replace(",", ".")) > 0); }} />
               </div>
               <div>
                 <label htmlFor={`${id}-orig`} className={labelCls}>Prix barré (optionnel)</label>

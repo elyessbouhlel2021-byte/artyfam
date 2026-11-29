@@ -49,9 +49,16 @@ function ProductPage() {
   const gallerySlots = images.length > 0 ? images.length : 4;
   const marketStock = product.stock?.[MARKETS[market].currency] ?? product.availability;
   const out = marketStock === "out";
+  const cur = MARKETS[market].currency;
+  const variantOk = (colorKey: string | null, sz: string | null) => {
+    const list = product.variantStock;
+    if (!list || list.length === 0) return true;
+    return list.some((v) => (colorKey === null || v.colorKey === colorKey) && (sz === null || v.size === sz) && v[cur]);
+  };
 
   const add = () => {
     if (product.sizes.length > 0 && !size) { setSizeError(true); return; }
+    if (!variantOk(color?.key ?? null, size)) { toast.error(t.common.outOfStock); return; }
     addToCart({ slug: product.slug, color: color?.key ?? "-", size: size ?? "-", qty });
     toast.success(t.common.added, { description: product.name[lang] });
   };
@@ -110,8 +117,8 @@ function ProductPage() {
               <legend className="eyebrow mb-3">{t.product.size}</legend>
               <div className="flex flex-wrap gap-2">
                 {product.sizes.map((s) => (
-                  <button key={s} type="button" aria-pressed={size === s} onClick={() => { setSize(s); setSizeError(false); }}
-                    className={cn("h-10 min-w-12 rounded-md border px-3 text-sm transition", size === s ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent")}>{s}</button>
+                  <button key={s} type="button" disabled={!variantOk(color?.key ?? null, s)} aria-pressed={size === s} onClick={() => { setSize(s); setSizeError(false); }}
+                    className={cn("h-10 min-w-12 rounded-md border px-3 text-sm transition disabled:pointer-events-none disabled:line-through disabled:opacity-40", size === s ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent")}>{s}</button>
                 ))}
               </div>
               {sizeError && <p role="alert" className="mt-2 text-sm text-destructive">{t.product.selectSize}</p>}

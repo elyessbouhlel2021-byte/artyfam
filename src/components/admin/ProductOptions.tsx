@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { translateText } from "@/lib/translate";
 import {
   addGroup,
   addValue,
@@ -97,6 +98,25 @@ function AddValue({ kind, disabled, onAdd }: { kind: OptionKind; disabled: boole
   );
 }
 
+async function translateOptions(groups: OptionsData["groups"]): Promise<number> {
+  let n = 0;
+  for (const g of groups) {
+    for (const [field, to, cur] of [["name_it", "it", g.name_it], ["name_ar", "ar", g.name_ar]] as const) {
+      if (cur.trim()) continue;
+      const t = await translateText(g.name_fr, to);
+      if (t) { await updateGroupField(g.id, field, t); n++; }
+    }
+    for (const v of g.values) {
+      for (const [field, to, cur] of [["value_it", "it", v.value_it], ["value_ar", "ar", v.value_ar]] as const) {
+        if (cur.trim()) continue;
+        const t = await translateText(v.value_fr, to);
+        if (t) { await updateValueField(v.id, field, t); n++; }
+      }
+    }
+  }
+  return n;
+}
+
 export function ProductOptions({ productId }: { productId?: string | undefined }) {
   const [data, setData] = useState<OptionsData | null>(null);
   const [loading, setLoading] = useState(Boolean(productId));
@@ -158,6 +178,16 @@ export function ProductOptions({ productId }: { productId?: string | undefined }
 
       {error && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
       {notice && <div role="status" className="rounded-md border bg-card p-3 text-sm">{notice}</div>}
+
+      <div>
+        <button type="button" className={actionBtn} disabled={busy || groups.length === 0}
+          onClick={() => void run(async () => {
+            const n = await translateOptions(groups);
+            setNotice(n === 0 ? "Rien à traduire." : n + " traduction(s) ajoutée(s). Vérifiez-les.");
+          })}>
+          Traduire automatiquement (IT / AR)
+        </button>
+      </div>
 
       <section className="space-y-4" aria-label="Groupes d'options">
         {groups.map((g) => (

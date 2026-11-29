@@ -5,10 +5,12 @@ import {
   deleteImage,
   listImages,
   moveImage,
+  setImageColor,
   setPrimaryImage,
   uploadImage,
   type ProductImage,
 } from "@/integrations/supabase/product-images-admin";
+import { loadOptions } from "@/integrations/supabase/product-options-admin";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
 const iconBtn =
@@ -20,6 +22,19 @@ export function ProductImages({ productId }: { productId?: string | undefined })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [colors, setColors] = useState<{ id: string; name: string }[]>([]);
+
+  useEffect(() => {
+    if (!productId) return;
+    let cancelled = false;
+    loadOptions(productId)
+      .then((d) => {
+        if (cancelled) return;
+        setColors(d.groups.filter((g) => g.kind === "color").flatMap((g) => g.values.map((v) => ({ id: v.id, name: v.value_fr }))));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [productId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +112,16 @@ export function ProductImages({ productId }: { productId?: string | undefined })
                   <span className="absolute start-2 top-2 rounded bg-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground">Principale</span>
                 )}
               </div>
+              {colors.length > 0 && (
+                <div className="px-2 pt-2">
+                  <select aria-label="Couleur de l'image" className="h-8 w-full rounded-md border border-input bg-card px-2 text-xs"
+                    value={img.option_value_id ?? ""} disabled={busy}
+                    onChange={(e) => void run(() => setImageColor(img.id, e.target.value || null))}>
+                    <option value="">Toutes les couleurs</option>
+                    {colors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-1 p-2">
                 <div className="flex gap-1">
                   <button type="button" className={iconBtn} disabled={busy || i === 0} aria-label="Déplacer avant"
