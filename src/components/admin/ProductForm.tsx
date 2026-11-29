@@ -12,6 +12,8 @@ import {
 } from "@/integrations/supabase/products-admin";
 import { ProductImages } from "./ProductImages";
 import { PricesPanel } from "./PricesPanel";
+import { ProductOptions } from "./ProductOptions";
+import { StockPanel } from "./StockPanel";
 
 const TABS = [
   { id: "general", label: "Informations générales" },
@@ -223,17 +225,9 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                 </>
               )}
 
-              {tab === "options" && (
-                <Upcoming title="Options et variantes : prochain jalon">
-                  Groupes d'options entièrement libres (Couleur, Taille, Pointure, Contenance, Matière…), valeurs ordonnables, nuanciers avec code HEX, et génération des combinaisons activables sans doublons.
-                </Upcoming>
-              )}
+              {tab === "options" && <ProductOptions productId={productId} />}
 
-              {tab === "stock" && (
-                <Upcoming title="Stock : prochain jalon">
-                  Stock indépendant par combinaison et par marché. Aucune quantité exacte ne sera montrée aux clients, et le stock n'est pas déduit à l'ajout au panier.
-                </Upcoming>
-              )}
+              {tab === "stock" && <StockPanel productId={productId} />}
 
               {tab === "publication" && (
                 <>
