@@ -353,7 +353,7 @@ export async function saveStock(entries: { variantId: string; quantities: Record
   for (const e of entries) {
     for (const { code, title } of MARKETS) {
       const raw = e.quantities[code].trim();
-      const n = raw === "" ? 0 : Number(raw);
+      const n = raw === "" ? 0 : /^\d+$/.test(raw) ? Number(raw) : NaN;
       if (!Number.isInteger(n) || n < 0 || n > 1000000) {
         throw new Error(`${title} : la quantité doit être un entier positif ou nul.`);
       }

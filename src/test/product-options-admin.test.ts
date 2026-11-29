@@ -10,6 +10,7 @@ import { MARKETS } from "../integrations/supabase/product-prices-admin";
 import {
   MAX_COMBINATIONS,
   addValue,
+  deleteVariants,
   countCombinations,
   generateVariants,
   saveStock,
@@ -343,6 +344,11 @@ describe("saveStock", () => {
     expect(h.from).not.toHaveBeenCalled();
   });
 
+  it("rejects exponent and hex notation", async () => {
+    setupUpsert();
+    await expect(saveStock([entry("1e3", "0")])).rejects.toThrow(/Tunisie/);
+    await expect(saveStock([entry("0x10", "0")])).rejects.toThrow(/Tunisie/);
+  });
   it("accepts the upper bound (1,000,000)", async () => {
     setupUpsert();
     await saveStock([entry("1000000", "0")]);
@@ -363,5 +369,40 @@ describe("saveStock", () => {
   it("surfaces database errors", async () => {
     setupUpsert(undefined, { message: "db down" });
     await expect(saveStock([entry("1", "1")])).rejects.toThrow("db down");
+  });
+});
+
+/* ---------- deleteVariants ---------- */
+
+describe("deleteVariants", () => {
+  function setupDelete(data: { id: string }[] | null, error: { code?: string; message: string } | null = null) {
+    h.from.mockImplementation(() => ({
+      delete: () => ({ in: () => ({ select: async () => ({ data, error }) }) }),
+    }));
+  }
+
+  it("does nothing for an empty list", async () => {
+    await deleteVariants([]);
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("deletes when every id is removed", async () => {
+    setupDelete([{ id: "a" }, { id: "b" }]);
+    await expect(deleteVariants(["a", "b"])).resolves.toBeUndefined();
+  });
+
+  it("maps a foreign-key violation (23503) to a friendly message", async () => {
+    setupDelete(null, { code: "23503", message: "fk violation" });
+    await expect(deleteVariants(["a"])).rejects.toThrow(/commande ou un panier/);
+  });
+
+  it("surfaces any other database error", async () => {
+    setupDelete(null, { code: "42501", message: "permission denied" });
+    await expect(deleteVariants(["a"])).rejects.toThrow("permission denied");
+  });
+
+  it("throws when fewer rows than requested were deleted (RLS or unknown id)", async () => {
+    setupDelete([{ id: "a" }]);
+    await expect(deleteVariants(["a", "b"])).rejects.toThrow(/Suppression refusée/);
   });
 });
