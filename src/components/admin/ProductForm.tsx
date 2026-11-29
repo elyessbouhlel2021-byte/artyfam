@@ -10,6 +10,7 @@ import {
   type ProductFormValues,
   type ProductStatus,
 } from "@/integrations/supabase/products-admin";
+import { ProductImages } from "./ProductImages";
 
 const TABS = [
   { id: "general", label: "Informations générales" },
@@ -191,12 +192,7 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                 </>
               )}
 
-              {tab === "images" && (
-                <Upcoming title="Images : prochain jalon">
-                  Téléversement de l'image principale et de la galerie (aperçu, ordre, suppression, image par variante), avec les tables d'images et le stockage sécurisé déjà prêt.
-                  {!editing && " Enregistrez d'abord le produit pour y accéder."}
-                </Upcoming>
-              )}
+              {tab === "images" && <ProductImages productId={productId} />}
 
               {tab === "prices" && (
                 <>

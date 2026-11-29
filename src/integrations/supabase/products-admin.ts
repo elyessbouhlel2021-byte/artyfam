@@ -1,6 +1,7 @@
 // Browser-side product administration (Checkpoint D: general block).
 // Rights are enforced by the database (RLS "admin manage products"), never by this file.
 import { db, describeDbError } from "./admin-db";
+import { publicUrl } from "./product-images-admin";
 
 export type ProductStatus = "draft" | "published" | "hidden";
 export type MarketCode = "TN" | "IT";
@@ -17,6 +18,7 @@ export interface ProductListRow {
   is_featured: boolean;
   created_at: string;
   variantCount: number;
+  imageUrl: string | null;
 }
 
 export interface ProductListQuery {
@@ -71,6 +73,7 @@ interface RawListRow {
   is_featured: boolean;
   created_at: string;
   product_variants: { count: number }[] | null;
+  product_images: { storage_path: string; is_primary: boolean; sort_order: number }[] | null;
 }
 
 interface RawProduct {
@@ -96,12 +99,18 @@ function sanitizeSearch(raw: string): string {
   return raw.replace(/[,()*%_\\"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
 }
 
+function pickThumb(imgs: RawListRow["product_images"]): string | null {
+  const list = imgs ?? [];
+  const main = list.find((i) => i.is_primary) ?? [...list].sort((a, b) => a.sort_order - b.sort_order)[0];
+  return main ? publicUrl(main.storage_path) : null;
+}
+
 export async function listProducts(q: ProductListQuery): Promise<ProductListResult> {
   const from = (Math.max(1, q.page) - 1) * PAGE_SIZE;
   let query = db
     .from("products")
     .select(
-      "id, name_fr, status, price, original_price, market, category_id, is_featured, created_at, product_variants(count)",
+      "id, name_fr, status, price, original_price, market, category_id, is_featured, created_at, product_variants(count), product_images(storage_path, is_primary, sort_order)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -128,6 +137,7 @@ export async function listProducts(q: ProductListQuery): Promise<ProductListResu
     is_featured: r.is_featured,
     created_at: r.created_at,
     variantCount: r.product_variants?.[0]?.count ?? 0,
+    imageUrl: pickThumb(r.product_images),
   }));
   return { rows, total: count ?? rows.length };
 }

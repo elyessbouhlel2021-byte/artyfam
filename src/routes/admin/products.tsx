@@ -170,8 +170,12 @@ function ProductsListPage() {
                   return (
                     <tr key={p.id} className="border-t align-middle">
                       <td className="px-4 py-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-md border bg-placeholder">
-                          <ImageIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
+                        <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-md border bg-placeholder">
+                          {p.imageUrl ? (
+                            <img src={p.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                          ) : (
+                            <ImageIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-3 font-medium">
