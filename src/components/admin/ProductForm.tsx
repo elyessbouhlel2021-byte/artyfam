@@ -11,6 +11,7 @@ import {
   type ProductStatus,
 } from "@/integrations/supabase/products-admin";
 import { ProductImages } from "./ProductImages";
+import { PricesPanel } from "./PricesPanel";
 
 const TABS = [
   { id: "general", label: "Informations générales" },
@@ -196,7 +197,7 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
 
               {tab === "prices" && (
                 <>
-                  <Upcoming title="Prix indépendants par marché : prochain jalon">
+                  {productId ? <PricesPanel productId={productId} /> : (<><Upcoming title="Prix indépendants par marché : prochain jalon">
                     Tunisie (TND) et Italie (EUR) auront chacune leur prix, leur promotion (dates, libellés FR/IT/AR) et leur stock. Les champs ci-dessous sont les champs historiques, conservés pour ne pas casser la boutique actuelle.
                   </Upcoming>
                   <fieldset className="space-y-3 rounded-lg border bg-card p-4">
@@ -218,7 +219,7 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                         <option value="IT">Italie (EUR)</option>
                       </select>
                     </div>
-                  </fieldset>
+                  </fieldset></>)}
                 </>
               )}
 

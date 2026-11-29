@@ -220,7 +220,21 @@ export async function createProduct(values: ProductFormValues): Promise<string> 
 }
 
 export async function updateProduct(id: string, values: ProductFormValues): Promise<void> {
-  const payload = { ...toPayload(values), updated_at: new Date().toISOString() };
+  // Price and market are managed per market (product_market_prices): keep the stored legacy values.
+  const cur = await db.from("products").select("price, original_price, market").eq("id", id).maybeSingle();
+  if (cur.error) throw new Error(describeDbError(cur.error));
+  if (!cur.data) throw new Error("Produit introuvable.");
+  const stored = cur.data as { price: number; original_price: number | null; market: MarketCode };
+  const checked = toPayload({
+    ...values,
+    price: String(Number(stored.price)),
+    originalPrice: stored.original_price === null ? "" : String(Number(stored.original_price)),
+    market: stored.market,
+  });
+  delete checked.price;
+  delete checked.original_price;
+  delete checked.market;
+  const payload = { ...checked, updated_at: new Date().toISOString() };
   const { data, error } = await db.from("products").update(payload).eq("id", id).select("id");
   if (error) throw new Error(describeDbError(error));
   if (!data || data.length === 0) throw new Error("Mise à jour refusée ou produit introuvable.");
