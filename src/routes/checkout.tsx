@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { AlertCircle, Info, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
+import { placeOrder } from "@/integrations/supabase/storefront";
 import { MARKETS, type MarketCode } from "@/data/config";
 import { seo } from "@/lib/seo";
 import { PageHeader } from "@/components/store/bits";
@@ -13,17 +14,40 @@ export const Route = createFileRoute("/checkout")({
   component: Checkout,
 });
 
+const ORDER_ERRORS: Record<string, Record<"fr" | "it" | "ar", string>> = {
+  out_of_stock: {
+    fr: "Un article de votre panier n'est plus disponible en quantité suffisante. Modifiez votre panier.",
+    it: "Un articolo del carrello non è più disponibile nella quantità richiesta. Modifica il carrello.",
+    ar: "أحد المنتجات في سلتك لم يعد متوفراً بالكمية المطلوبة. عدّل سلتك.",
+  },
+  variant_not_found: {
+    fr: "Cette combinaison couleur/taille n'existe plus.",
+    it: "Questa combinazione colore/taglia non esiste più.",
+    ar: "هذه التشكيلة من اللون والمقاس لم تعد موجودة.",
+  },
+  product_unavailable: {
+    fr: "Un produit de votre panier n'est plus en vente.",
+    it: "Un prodotto del carrello non è più in vendita.",
+    ar: "أحد المنتجات في سلتك لم يعد متاحاً للبيع.",
+  },
+  not_offered: {
+    fr: "Un produit de votre panier n'est pas vendu dans ce pays.",
+    it: "Un prodotto del carrello non è venduto in questo paese.",
+    ar: "أحد المنتجات في سلتك غير متوفر في هذا البلد.",
+  },
+};
+
 type Fields = { firstName: string; lastName: string; region: string; address: string; phone: string };
 const empty: Fields = { firstName: "", lastName: "", region: "", address: "", phone: "" };
 
 function Checkout() {
-  const { t, market, setMarket, lang, hydrated } = useStore();
-  const { lines } = useCartLines();
+  const { t, market, setMarket, lang, hydrated, cart, removeLine } = useStore();
+  const { lines, ready } = useCartLines();
   const navigate = useNavigate();
   const [v, setV] = useState<Fields>(empty);
   const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({});
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
-  const [previewMode, setPreviewMode] = useState<"success" | "error">("success");
+  const [errorDetail, setErrorDetail] = useState("");
 
   const validate = () => {
     const e: typeof errors = {};
@@ -35,20 +59,30 @@ function Checkout() {
     return Object.keys(e).length === 0;
   };
 
-  const submit = (ev: React.FormEvent) => {
+  const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    if (!validate()) { setStatus("idle"); return; }
+    if (!validate() || lines.length === 0) { setStatus("idle"); return; }
     setStatus("loading");
-    // UI-only simulation. Replace with a real order submission later.
-     // UI-only simulation. Replace with a real order submission later.
-  setTimeout(() => {
-    if (previewMode === "error") { setStatus("error"); return; }
-    const ref = `PREVIEW-${Date.now().toString(36).toUpperCase()}`;
-    navigate({ to: "/order-confirmation/$reference", params: { reference: ref } });
-  }, 900);
+    setErrorDetail("");
+    try {
+      const ref = await placeOrder({
+        market,
+        name: (v.firstName + " " + v.lastName).trim(),
+        phone: v.phone.trim(),
+        address: v.address.trim() + ", " + v.region,
+        lines: lines.map((l) => ({ product_id: l.slug, color: l.color, size: l.size, qty: l.qty })),
+      });
+      cart.forEach((l) => removeLine(l.id));
+      await navigate({ to: "/order-confirmation/$reference", params: { reference: ref } });
+    } catch (e) {
+      const raw = e instanceof Error ? e.message : "";
+      const key = Object.keys(ORDER_ERRORS).find((k) => raw.includes(k));
+      setErrorDetail(key ? (ORDER_ERRORS[key]?.[lang] ?? "") : "");
+      setStatus("error");
+    }
   };
 
-  if (hydrated && lines.length === 0) {
+  if (hydrated && ready && lines.length === 0) {
     return (
       <>
         <PageHeader title={t.checkout.title} />
@@ -81,9 +115,6 @@ function Checkout() {
     <>
       <PageHeader title={t.checkout.title} />
       <div className="container-page py-10">
-        <p className="mb-6 flex items-center gap-2 rounded-md border bg-surface p-3 text-sm text-muted-foreground">
-          <Info className="h-4 w-4 shrink-0" />{t.checkout.previewNotice}
-        </p>
         <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[1fr_22rem]">
           <div className="space-y-8">
             {Object.keys(errors).length > 0 && (
@@ -94,7 +125,7 @@ function Checkout() {
             {status === "error" && (
               <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm">
                 <p className="font-semibold text-destructive">{t.checkout.errorTitle}</p>
-                <p className="mt-1 text-muted-foreground">{t.checkout.errorText}</p>
+                <p className="mt-1 text-muted-foreground">{errorDetail || t.checkout.errorText}</p>
               </div>
             )}
             <section className="rounded-lg border bg-card p-6">
@@ -137,7 +168,7 @@ function Checkout() {
               <ul className="mt-5 space-y-2 border-t pt-4 text-xs text-muted-foreground">
                 {lines.map((l) => (
                   <li key={l.id} className="flex justify-between gap-2">
-                    <span>{l.qty}× {l.product.name[lang]} · {l.colorObj?.name[lang]}{l.size !== "-" ? ` · ${l.size}` : ""}</span>
+                    <span>{l.qty}× {l.product.name[lang]} {l.colorObj ? " · " + l.colorObj.name[lang] : ""}{l.size !== "-" ? ` · ${l.size}` : ""}</span>
                   </li>
                 ))}
               </ul>
@@ -147,17 +178,6 @@ function Checkout() {
                 {status === "loading" ? t.checkout.placing : t.checkout.place}
               </button>
             </OrderSummary>
-            <fieldset className="rounded-lg border border-dashed p-4 text-xs text-muted-foreground">
-              <legend className="px-1">{t.checkout.previewState}</legend>
-              <div className="flex gap-4">
-                {(["success", "error"] as const).map((m) => (
-                  <label key={m} className="flex items-center gap-1.5">
-                    <input type="radio" name="preview" checked={previewMode === m} onChange={() => setPreviewMode(m)} />
-                    {m === "success" ? t.checkout.previewSuccess : t.checkout.previewError}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
           </div>
         </form>
       </div>

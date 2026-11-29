@@ -14,14 +14,14 @@ export const Route = createFileRoute("/cart")({
 
 function CartPage() {
   const { t, lang, market, setQty, removeLine, hydrated } = useStore();
-  const { lines } = useCartLines();
+  const { lines, ready } = useCartLines();
   const f = (n: number) => formatPrice(n, market, lang);
 
   return (
     <>
       <PageHeader title={t.cart.title} />
       <div className="container-page py-10">
-        {hydrated && lines.length === 0 ? (
+        {hydrated && ready && lines.length === 0 ? (
           <div className="rounded-lg border border-dashed px-6 py-16 text-center">
             <p className="font-display text-2xl">{t.cart.empty}</p>
             <p className="mt-2 text-sm text-muted-foreground">{t.cart.emptyText}</p>
@@ -33,7 +33,7 @@ function CartPage() {
               {lines.map((l) => (
                 <li key={l.id} className="flex gap-4 p-4">
                   <Link to="/product/$slug" params={{ slug: l.slug }} className="h-28 w-22 shrink-0 overflow-hidden rounded-md border sm:w-24">
-                    <ImagePlaceholder src={l.colorObj?.images[0]} alt={l.product.name[lang]} tint={l.colorObj?.hex} label=" " />
+                    <ImagePlaceholder src={l.colorObj?.images[0] ?? l.product.images?.[0]} alt={l.product.name[lang]} tint={l.colorObj?.hex} label=" " />
                   </Link>
                   <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-1 text-sm">

@@ -17,8 +17,8 @@ function AdminDashboard() {
   const cards = [
     { icon: Package, title: "Produits", desc: "Gérer le catalogue", to: "/admin/products" as const },
     { icon: Layers, title: "Catégories", desc: "Gérer les catégories", to: "/admin/categories" as const },
-    { icon: Boxes, title: "Stock", desc: "Gérer l'inventaire (à venir)" },
-    { icon: ShoppingCart, title: "Commandes", desc: "Suivre les commandes (à venir)" },
+    { icon: Boxes, title: "Stock", desc: "Voir et surveiller l'inventaire", to: "/admin/stock" as const },
+    { icon: ShoppingCart, title: "Commandes", desc: "Suivre les commandes", to: "/admin/orders" as const },
   ];
 
   return (

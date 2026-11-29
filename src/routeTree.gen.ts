@@ -25,8 +25,10 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
 import { Route as AdminForgotPasswordRouteImport } from './routes/admin.forgot-password'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as AdminOrdersRouteImport } from './routes/admin/orders'
 import { Route as AdminProductsRouteImport } from './routes/admin/products'
 import { Route as AdminResetPasswordRouteImport } from './routes/admin.reset-password'
+import { Route as AdminStockRouteImport } from './routes/admin/stock'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as OrderConfirmationReferenceRouteImport } from './routes/order-confirmation.$reference'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
@@ -113,6 +115,11 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminOrdersRoute = AdminOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminProductsRoute = AdminProductsRouteImport.update({
   id: '/products',
   path: '/products',
@@ -121,6 +128,11 @@ const AdminProductsRoute = AdminProductsRouteImport.update({
 const AdminResetPasswordRoute = AdminResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminStockRoute = AdminStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const CategorySlugRoute = CategorySlugRouteImport.update({
@@ -166,8 +178,10 @@ export interface FileRoutesByFullPath {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/forgot-password': typeof AdminForgotPasswordRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/orders': typeof AdminOrdersRoute
   '/admin/products': typeof AdminProductsRouteWithChildren
   '/admin/reset-password': typeof AdminResetPasswordRoute
+  '/admin/stock': typeof AdminStockRoute
   '/category/$slug': typeof CategorySlugRoute
   '/order-confirmation/$reference': typeof OrderConfirmationReferenceRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -190,8 +204,10 @@ export interface FileRoutesByTo {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/forgot-password': typeof AdminForgotPasswordRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/orders': typeof AdminOrdersRoute
   '/admin/products': typeof AdminProductsRouteWithChildren
   '/admin/reset-password': typeof AdminResetPasswordRoute
+  '/admin/stock': typeof AdminStockRoute
   '/category/$slug': typeof CategorySlugRoute
   '/order-confirmation/$reference': typeof OrderConfirmationReferenceRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -216,8 +232,10 @@ export interface FileRoutesById {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/forgot-password': typeof AdminForgotPasswordRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/orders': typeof AdminOrdersRoute
   '/admin/products': typeof AdminProductsRouteWithChildren
   '/admin/reset-password': typeof AdminResetPasswordRoute
+  '/admin/stock': typeof AdminStockRoute
   '/category/$slug': typeof CategorySlugRoute
   '/order-confirmation/$reference': typeof OrderConfirmationReferenceRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -243,8 +261,10 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/forgot-password'
     | '/admin/login'
+    | '/admin/orders'
     | '/admin/products'
     | '/admin/reset-password'
+    | '/admin/stock'
     | '/category/$slug'
     | '/order-confirmation/$reference'
     | '/product/$slug'
@@ -267,8 +287,10 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/forgot-password'
     | '/admin/login'
+    | '/admin/orders'
     | '/admin/products'
     | '/admin/reset-password'
+    | '/admin/stock'
     | '/category/$slug'
     | '/order-confirmation/$reference'
     | '/product/$slug'
@@ -292,8 +314,10 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/forgot-password'
     | '/admin/login'
+    | '/admin/orders'
     | '/admin/products'
     | '/admin/reset-password'
+    | '/admin/stock'
     | '/category/$slug'
     | '/order-confirmation/$reference'
     | '/product/$slug'
@@ -434,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/orders': {
+      id: '/admin/orders'
+      path: '/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AdminOrdersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/products': {
       id: '/admin/products'
       path: '/products'
@@ -446,6 +477,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/admin/reset-password'
       preLoaderRoute: typeof AdminResetPasswordRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/stock': {
+      id: '/admin/stock'
+      path: '/stock'
+      fullPath: '/admin/stock'
+      preLoaderRoute: typeof AdminStockRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/category/$slug': {
@@ -504,8 +542,10 @@ interface AdminRouteRouteChildren {
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminForgotPasswordRoute: typeof AdminForgotPasswordRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  AdminOrdersRoute: typeof AdminOrdersRoute
   AdminProductsRoute: typeof AdminProductsRouteWithChildren
   AdminResetPasswordRoute: typeof AdminResetPasswordRoute
+  AdminStockRoute: typeof AdminStockRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -513,8 +553,10 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminForgotPasswordRoute: AdminForgotPasswordRoute,
   AdminLoginRoute: AdminLoginRoute,
+  AdminOrdersRoute: AdminOrdersRoute,
   AdminProductsRoute: AdminProductsRouteWithChildren,
   AdminResetPasswordRoute: AdminResetPasswordRoute,
+  AdminStockRoute: AdminStockRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
