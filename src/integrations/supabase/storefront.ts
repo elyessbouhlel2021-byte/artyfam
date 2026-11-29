@@ -167,7 +167,7 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
     const colorGroup = groups.find((g) => g.kind === "color");
     const textGroup = groups.find((g) => g.kind !== "color");
     const colors: ColorVariant[] = sortedValues(colorGroup).map((v) => ({
-      key: v.id,
+      key: v.value_fr.trim().toLowerCase(),
       hex: v.hex ?? "#808080",
       name: l10n(v.value_fr, v.value_it, v.value_ar),
       images: imgs,
