@@ -8,6 +8,7 @@ import { seo } from "@/lib/seo";
 import { ImagePlaceholder } from "@/components/store/bits";
 import { PriceTag } from "@/components/store/ProductCard";
 import { cn } from "@/lib/utils";
+import { MARKETS } from "@/data/config";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: async ({ params }) => {
@@ -36,7 +37,7 @@ export function QtySelector({ value, onChange }: { value: number; onChange: (n: 
 
 function ProductPage() {
   const { product } = Route.useLoaderData();
-  const { t, lang, addToCart } = useStore();
+  const { t, lang, market, addToCart } = useStore();
   const firstColor = product.colors[0] ?? null;
   const [colorKey, setColorKey] = useState(firstColor?.key ?? "");
   const [size, setSize] = useState<string | null>(product.sizes.length === 1 ? (product.sizes[0] ?? null) : null);
@@ -44,8 +45,10 @@ function ProductPage() {
   const [imgIdx, setImgIdx] = useState(0);
   const [sizeError, setSizeError] = useState(false);
   const color = product.colors.find((c) => c.key === colorKey) ?? firstColor;
-  const gallerySlots = Math.max(color?.images.length ?? 0, 4);
-  const out = product.availability === "out";
+  const images = color?.images.length ? color.images : (product.images ?? []);
+  const gallerySlots = images.length > 0 ? images.length : 4;
+  const marketStock = product.stock?.[MARKETS[market].currency] ?? product.availability;
+  const out = marketStock === "out";
 
   const add = () => {
     if (product.sizes.length > 0 && !size) { setSizeError(true); return; }
@@ -63,18 +66,18 @@ function ProductPage() {
           <div className="aspect-[4/5] overflow-hidden rounded-lg border">
             <ImagePlaceholder
               key={(color?.key ?? "none") + imgIdx}
-              src={color?.images[imgIdx]}
+              src={images[imgIdx]}
               alt={product.name[lang]}
               tint={color?.hex}
               label={color ? `${color.name[lang]} · ${imgIdx + 1}/${gallerySlots}` : " "}
             />
           </div>
-          {color && (
+          {(color || images.length > 1) && (
             <div className="mt-3 grid grid-cols-4 gap-2">
               {Array.from({ length: gallerySlots }, (_, i) => (
                 <button key={i} onClick={() => setImgIdx(i)} aria-label={`${i + 1}`} aria-current={i === imgIdx}
                   className={cn("aspect-square overflow-hidden rounded-md border", i === imgIdx && "ring-2 ring-ring")}>
-                  <ImagePlaceholder src={color.images[i]} alt="" tint={color.hex} label=" " />
+                  <ImagePlaceholder src={images[i]} alt="" tint={color?.hex} label=" " />
                 </button>
               ))}
             </div>

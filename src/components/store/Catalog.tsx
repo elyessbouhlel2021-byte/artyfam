@@ -2,13 +2,15 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { ALL_COLORS, ALL_SIZES, categories as mockCategories, products as mockProducts } from "@/data/catalog";
+import { categories as mockCategories, products as mockProducts } from "@/data/catalog";
 import { queryCatalog, type CatalogQuery } from "@/lib/shop";
 import { ProductGrid } from "./ProductCard";
 import { cn } from "@/lib/utils";
 import type { Category, Product } from "@/data/catalog";
 
 const field = "h-9 w-full rounded-md border border-input bg-card px-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+type ColorOption = { key: string; hex: string; name: Record<"fr" | "it" | "ar", string> };
 
 export function Pagination({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
   const { t } = useStore();
@@ -31,7 +33,7 @@ export function Pagination({ page, pages, onPage }: { page: number; pages: numbe
   );
 }
 
-function Filters({ query, set, lockCategory, categories, onReset }: { categories: Category[]; query: CatalogQuery; set: (p: Partial<CatalogQuery>) => void; lockCategory?: boolean | undefined; onReset: () => void }) {
+function Filters({ query, set, lockCategory, categories, sizes, colors, onReset }: { categories: Category[]; sizes: string[]; colors: ColorOption[]; query: CatalogQuery; set: (p: Partial<CatalogQuery>) => void; lockCategory?: boolean | undefined; onReset: () => void }) {
   const { t, lang } = useStore();
   return (
     <div className="space-y-6">
@@ -56,7 +58,7 @@ function Filters({ query, set, lockCategory, categories, onReset }: { categories
       <fieldset>
         <legend className="eyebrow mb-2">{t.filters.size}</legend>
         <div className="flex flex-wrap gap-1.5">
-          {ALL_SIZES.map((s) => (
+          {sizes.map((s) => (
             <button key={s} type="button" aria-pressed={query.size === s} onClick={() => set({ size: query.size === s ? undefined : s })}
               className={cn("h-8 rounded-md border px-2.5 text-xs", query.size === s ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent")}>{s}</button>
           ))}
@@ -65,7 +67,7 @@ function Filters({ query, set, lockCategory, categories, onReset }: { categories
       <fieldset>
         <legend className="eyebrow mb-2">{t.filters.color}</legend>
         <div className="flex flex-wrap gap-2">
-          {ALL_COLORS.map((c) => (
+          {colors.map((c) => (
             <button key={c.key} type="button" aria-pressed={query.color === c.key} aria-label={c.name[lang]} title={c.name[lang]}
               onClick={() => set({ color: query.color === c.key ? undefined : c.key })}
               className={cn("h-7 w-7 rounded-full border-2 ring-offset-2 ring-offset-background", query.color === c.key ? "ring-2 ring-ring" : "")}
@@ -87,7 +89,10 @@ export function Catalog({ query, lockCategory, hideSearch, products, categories 
   const { t, market } = useStore();
   const navigate = useNavigate();
   const [showFilters, setShowFilters] = useState(false);
-  const result = queryCatalog(query, market, products ?? mockProducts);
+  const source = products ?? mockProducts;
+  const sizes = Array.from(new Set(source.flatMap((p) => p.sizes)));
+  const colors = Array.from(new Map(source.flatMap((p) => p.colors).map((c) => [c.key, { key: c.key, hex: c.hex, name: c.name }] as const)).values());
+  const result = queryCatalog(query, market, source);
   const set = (patch: Partial<CatalogQuery>, keepPage = false) =>
     navigate({ to: ".", search: (prev: Record<string, unknown>) => ({ ...prev, ...patch, page: keepPage ? patch.page : undefined }), replace: true, resetScroll: false });
   const reset = () => navigate({ to: ".", search: () => (lockCategory || hideSearch ? { q: hideSearch ? query.q : undefined } : {}), replace: true });
@@ -97,7 +102,7 @@ export function Catalog({ query, lockCategory, hideSearch, products, categories 
       <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
         <aside aria-label={t.filters.title} className={cn("lg:block", showFilters ? "block rounded-lg border bg-card p-4 lg:border-0 lg:bg-transparent lg:p-0" : "hidden")}>
           <h2 className="mb-5 hidden font-sans text-sm font-semibold lg:block">{t.filters.title}</h2>
-          <Filters query={query} set={set} lockCategory={lockCategory} categories={categories} onReset={reset} />
+          <Filters query={query} set={set} lockCategory={lockCategory} categories={categories} sizes={sizes} colors={colors} onReset={reset} />
         </aside>
         <div>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
