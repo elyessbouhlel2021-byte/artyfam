@@ -23,6 +23,7 @@ function Home() {
   const { categories, products } = Route.useLoaderData();
   const { page } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const homeCategories = categories.filter((c) => c.showOnHome !== false);
   const newest = [...products].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
   const all = queryCatalog({ page }, market, products);
 
@@ -40,13 +41,17 @@ function Home() {
         </div>
       </section>
 
-      {categories.length > 0 && (
+      {homeCategories.length > 0 && (
         <Section title={t.home.categories} eyebrow="ARTYFAM">
           <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-6">
-            {categories.map((c) => (
+            {homeCategories.map((c) => (
               <Link key={c.slug} to="/shop" search={{ cat: c.slug }} className="group block">
                 <div className="aspect-square overflow-hidden rounded-lg border transition group-hover:border-gold">
+                  {c.image || !c.emoji ? (
                   <ImagePlaceholder src={c.image} alt={c.name[lang]} />
+                ) : (
+                  <div role="img" aria-label={c.name[lang]} className="flex h-full w-full items-center justify-center bg-placeholder text-5xl">{c.emoji}</div>
+                )}
                 </div>
                 <p className="mt-3 text-center text-sm font-medium">{c.name[lang]}</p>
               </Link>
