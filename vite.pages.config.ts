@@ -62,7 +62,9 @@ export default defineConfig({
         // is not published as a static document. Opening it falls back to
         // 404.html, the client router takes over and redirects to the login
         // page — exactly like it does without a session.
-        if (routePathOf(page.path) === "/admin") return false;
+        const route = routePathOf(page.path);
+        const PUBLIC_ADMIN = ["/admin/login", "/admin/forgot-password", "/admin/reset-password"];
+        if (route.startsWith("/admin") && !PUBLIC_ADMIN.includes(route)) return false;
         return true;
       },
     },
