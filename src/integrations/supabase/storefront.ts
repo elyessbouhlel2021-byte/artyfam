@@ -24,6 +24,8 @@ interface RawCategory {
   name_ar: string | null;
   emoji: string | null;
   sort_order: number | null;
+  show_on_home: boolean | null;
+  image_path: string | null;
 }
 
 interface RawProduct {
@@ -49,7 +51,7 @@ function l10n(fr: string | null, it: string | null, ar: string | null): L10n {
 export async function fetchCategories(): Promise<Category[]> {
   const { data, error } = await supabase
     .from("categories" as never)
-    .select("id, name_fr, name_it, name_ar, emoji, sort_order")
+    .select("id, name_fr, name_it, name_ar, emoji, sort_order, show_on_home, image_path")
     .order("sort_order")
     .returns<RawCategory[]>();
 
@@ -58,7 +60,9 @@ export async function fetchCategories(): Promise<Category[]> {
   return (data ?? []).map((c) => ({
     slug: c.id,
     name: l10n(c.name_fr, c.name_it, c.name_ar),
-    image: null,
+    image: c.image_path ? supabase.storage.from("product-images").getPublicUrl(c.image_path).data.publicUrl : null,
+    emoji: c.emoji,
+    showOnHome: c.show_on_home !== false,
   }));
 }
 

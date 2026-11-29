@@ -7,6 +7,8 @@ export interface Category {
   name: L10n;
   image: string | null;
   popular?: boolean;
+  emoji?: string | null | undefined;
+  showOnHome?: boolean | undefined;
 }
 
 export interface ColorVariant {
