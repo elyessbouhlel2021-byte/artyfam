@@ -125,7 +125,7 @@ begin
       (user_id, product_id, variant_id, color, size, qty, total_price, status,
        customer_name, customer_phone, customer_address, reference, market, unit_price)
     values
-      ((select auth.uid()), v_pid, v_variant, v_color_name, v_size_name, v_qty, v_unit * v_qty, 'new',
+      (null, v_pid, v_variant, v_color_name, v_size_name, v_qty, v_unit * v_qty, 'new',
        btrim(p_name), btrim(p_phone), btrim(p_address), v_ref, p_market, v_unit);
   end loop;
 
