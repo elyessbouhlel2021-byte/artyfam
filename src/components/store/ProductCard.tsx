@@ -23,17 +23,18 @@ export function PriceTag({ product, className }: { product: Product; className?:
 }
 
 export function ProductCard({ product }: { product: Product }) {
-  const { lang, t } = useStore();
+  const { lang, t, market } = useStore();
   const first = product.colors[0];
+  const out = (product.stock?.[MARKETS[market].currency] ?? product.availability) === "out";
   return (
     <article className="group relative flex flex-col">
       <Link to="/product/$slug" params={{ slug: product.slug }} className="block overflow-hidden rounded-lg border bg-card">
         <div className="relative aspect-[4/5] transition duration-500 group-hover:scale-[1.02]">
-          <ImagePlaceholder src={first?.images[0]} alt={product.name[lang]} tint={first?.hex} />
+          <ImagePlaceholder src={product.images?.[0] ?? first?.images[0]} alt={product.name[lang]} tint={first?.hex} />
         </div>
         <div className="absolute start-2 top-2 flex flex-col gap-1">
           {product.promoLabel && <span className="rounded bg-promo px-2 py-0.5 text-[10px] font-bold text-promo-foreground">{product.promoLabel[lang]}</span>}
-          {product.availability === "out" && <span className="rounded bg-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{t.common.outOfStock}</span>}
+          {out && <span className="rounded bg-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{t.common.outOfStock}</span>}
         </div>
       </Link>
       <div className="mt-3 flex flex-col gap-1">

@@ -32,7 +32,9 @@ export interface Product {
   sizes: string[];
   availability: Availability;
   createdAt: string;
-  featured?: boolean;
+  featured?: boolean | undefined;
+  images?: string[] | undefined;
+  stock?: { TND: Availability; EUR: Availability } | undefined;
 }
 
 export interface Banner {
