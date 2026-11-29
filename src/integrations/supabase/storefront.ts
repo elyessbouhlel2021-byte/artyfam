@@ -247,3 +247,28 @@ export async function fetchProductById(id: string): Promise<Product | null> {
   const [product] = await buildProducts([data]);
   return product ?? null;
 }
+
+export async function fetchProductsByIds(ids: string[]): Promise<Product[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await sb.from("products").select(PRODUCT_COLUMNS).in("id", ids).eq("status", "published");
+  if (error) throw new Error("Échec du chargement du panier : " + error.message);
+  return buildProducts((data ?? []) as RawProduct[]);
+}
+
+export async function placeOrder(input: {
+  market: "TN" | "IT";
+  name: string;
+  phone: string;
+  address: string;
+  lines: { product_id: string; color: string; size: string; qty: number }[];
+}): Promise<string> {
+  const { data, error } = await sb.rpc("place_order", {
+    p_market: input.market,
+    p_name: input.name,
+    p_phone: input.phone,
+    p_address: input.address,
+    p_lines: input.lines,
+  });
+  if (error) throw new Error(error.message);
+  return String(data);
+}

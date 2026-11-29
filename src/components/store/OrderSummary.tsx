@@ -1,17 +1,40 @@
+import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
-import { getProduct } from "@/data/catalog";
+import type { Product } from "@/data/catalog";
+import { fetchProductsByIds } from "@/integrations/supabase/storefront";
 import { cartTotals, formatPrice, unitPrice } from "@/lib/shop";
 
 export function useCartLines() {
-  const { cart, market } = useStore();
+  const { cart, market, hydrated } = useStore();
+  const [products, setProducts] = useState<Record<string, Product>>({});
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const key = Array.from(new Set(cart.map((l) => l.slug))).sort().join(",");
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!key) {
+      setProducts({});
+      setLoadedKey("");
+      return;
+    }
+    fetchProductsByIds(key.split(","))
+      .then((list) => {
+        if (cancelled) return;
+        setProducts(Object.fromEntries(list.map((p) => [p.slug, p])));
+        setLoadedKey(key);
+      })
+      .catch(() => { if (!cancelled) { setProducts({}); setLoadedKey(key); } });
+    return () => { cancelled = true; };
+  }, [key]);
+
   const lines = cart.flatMap((l) => {
-    const p = getProduct(l.slug);
+    const p = products[l.slug];
     if (!p) return [];
     const price = unitPrice(p, market);
     return [{ ...l, product: p, colorObj: p.colors.find((c) => c.key === l.color), price, total: price * l.qty }];
   });
   const totals = cartTotals(lines.reduce((s, l) => s + l.total, 0), market);
-  return { lines, totals };
+  return { lines, totals, ready: hydrated && loadedKey === key };
 }
 
 export function OrderSummary({ children }: { children?: React.ReactNode }) {
