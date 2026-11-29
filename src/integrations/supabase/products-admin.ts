@@ -231,9 +231,9 @@ export async function updateProduct(id: string, values: ProductFormValues): Prom
     originalPrice: stored.original_price === null ? "" : String(Number(stored.original_price)),
     market: stored.market,
   });
-  delete checked.price;
-  delete checked.original_price;
-  delete checked.market;
+  delete checked["price"];
+  delete checked["original_price"];
+  delete checked["market"];
   const payload = { ...checked, updated_at: new Date().toISOString() };
   const { data, error } = await db.from("products").update(payload).eq("id", id).select("id");
   if (error) throw new Error(describeDbError(error));
