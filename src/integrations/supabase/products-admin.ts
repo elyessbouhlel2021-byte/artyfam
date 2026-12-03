@@ -5,6 +5,7 @@ import { publicUrl } from "./product-images-admin";
 
 export type ProductStatus = "draft" | "published" | "hidden";
 export type MarketCode = "TN" | "IT";
+export type ProductOrigin = "tunisia" | "italy";
 export const PAGE_SIZE = 20;
 
 export interface ProductListRow {
@@ -41,6 +42,7 @@ export interface ProductFormValues {
   descriptionIt: string;
   descriptionAr: string;
   categoryId: string;
+  origin: ProductOrigin | "";
   status: ProductStatus;
   isFeatured: boolean;
   // Provisional legacy fields, replaced by per-market pricing in a later checkpoint.
@@ -52,7 +54,7 @@ export interface ProductFormValues {
 export const EMPTY_PRODUCT: ProductFormValues = {
   nameFr: "", nameIt: "", nameAr: "",
   descriptionFr: "", descriptionIt: "", descriptionAr: "",
-  categoryId: "", status: "draft", isFeatured: false,
+  categoryId: "", origin: "", status: "draft", isFeatured: false,
   price: "", originalPrice: "", market: "TN",
 };
 
@@ -87,13 +89,14 @@ interface RawProduct {
   price: number;
   original_price: number | null;
   category_id: string | null;
+  origin: ProductOrigin;
   status: ProductStatus;
   is_featured: boolean;
   market: MarketCode;
 }
 
 const PRODUCT_COLUMNS =
-  "id, name_fr, name_it, name_ar, description_fr, description_it, description_ar, price, original_price, category_id, status, is_featured, market";
+  "id, name_fr, name_it, name_ar, description_fr, description_it, description_ar, price, original_price, category_id, origin, status, is_featured, market";
 
 function sanitizeSearch(raw: string): string {
   return raw.replace(/[,()*%_\\"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
@@ -156,6 +159,9 @@ function toPayload(v: ProductFormValues): Record<string, unknown> {
   if (!nameFr) throw new Error("Le nom en français est requis.");
   if (nameFr.length > 200) throw new Error("Le nom est trop long (200 caractères maximum).");
   if (!v.categoryId) throw new Error("La catégorie est requise.");
+  if (v.origin !== "tunisia" && v.origin !== "italy") {
+    throw new Error("L'origine du produit (Tunisie ou Italie) est requise.");
+  }
 
   const parse = (raw: string): number => Number(raw.trim().replace(",", "."));
   const price = v.price.trim() === "" ? 0 : parse(v.price);
@@ -181,6 +187,7 @@ function toPayload(v: ProductFormValues): Record<string, unknown> {
     description_it: text(v.descriptionIt, 5000),
     description_ar: text(v.descriptionAr, 5000),
     category_id: v.categoryId,
+    origin: v.origin,
     status: v.status,
     is_featured: v.isFeatured,
     price,
@@ -198,6 +205,7 @@ function fromRaw(r: RawProduct): ProductFormValues {
     descriptionIt: r.description_it ?? "",
     descriptionAr: r.description_ar ?? "",
     categoryId: r.category_id ?? "",
+    origin: r.origin,
     status: r.status,
     isFeatured: r.is_featured,
     price: String(Number(r.price)),

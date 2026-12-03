@@ -133,7 +133,7 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
     } catch (err) {
       const message = errMsg(err);
       setError(message);
-      if (/nom en français|catégorie est requise/i.test(message)) setTab("general");
+      if (/nom en français|catégorie est requise|origine du produit/i.test(message)) setTab("general");
       else if (/prix/i.test(message)) setTab("prices");
     } finally {
       setSaving(false);
@@ -219,6 +219,18 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                     {categories.find((c) => c.id === values.categoryId && !c.is_active) && (
                       <p className="mt-1.5 text-xs text-muted-foreground">Cette catégorie est masquée : le produit n'est pas visible publiquement tant qu'elle l'est.</p>
                     )}
+                  </div>
+                  <div>
+                    <label htmlFor={`${uid}-origin`} className={labelCls}>Origine du produit *</label>
+                    <select id={`${uid}-origin`} className={inputCls} value={values.origin}
+                      onChange={(e) => set("origin", e.target.value as ProductFormValues["origin"])}>
+                      <option value="">Choisir l'origine…</option>
+                      <option value="tunisia">Tunisie</option>
+                      <option value="italy">Italie</option>
+                    </select>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      L'origine n'affecte ni le prix ni la livraison : tous les produits sont vendus et livrés en Tunisie.
+                    </p>
                   </div>
                 </>
               )}
