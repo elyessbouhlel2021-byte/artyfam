@@ -1,14 +1,18 @@
 // Browser-side order administration. Rights are enforced by the database
-// (RLS "admin read orders" + admin_set_order_status checks is_admin()).
+// (RLS "admin read orders" + admin_* functions that check is_admin()).
 import { db, describeDbError } from "./admin-db";
 
 export const STATUSES: { value: string; label: string }[] = [
-  { value: "new", label: "Nouvelle" },
+  { value: "new", label: "En attente" },
   { value: "paid", label: "Payée" },
   { value: "shipped", label: "Expédiée" },
   { value: "delivered", label: "Livrée" },
   { value: "cancelled", label: "Annulée" },
+  { value: "returned", label: "Retournée" },
 ];
+export const SELECTABLE_STATUSES = STATUSES.filter((s) => s.value !== "returned");
+export const DELETABLE_STATUSES = ["delivered", "cancelled", "returned"];
+export const RETURNABLE_STATUSES = ["shipped", "delivered"];
 
 export interface OrderLine {
   id: string;
@@ -23,14 +27,21 @@ export interface Order {
   key: string;
   reference: string;
   createdAt: string;
-  market: "TN" | "IT";
   status: string;
   name: string;
   phone: string;
+  governorate: string;
+  delegation: string;
   address: string;
+  notes: string;
   lines: OrderLine[];
   ids: string[];
   total: number;
+  whatsappValidated: boolean;
+  returnReceived: boolean | null;
+  returnDefective: boolean | null;
+  returnRestocked: boolean | null;
+  returnNote: string;
 }
 
 interface RawOrder {
@@ -44,14 +55,21 @@ interface RawOrder {
   customer_name: string | null;
   customer_phone: string | null;
   customer_address: string | null;
+  notes: string | null;
+  governorate: string | null;
+  delegation: string | null;
   created_at: string | null;
   reference: string | null;
-  market: string | null;
   unit_price: number | string | null;
+  whatsapp_validated_at: string | null;
+  return_received: boolean | null;
+  return_defective: boolean | null;
+  return_restocked: boolean | null;
+  return_note: string | null;
 }
 
 const COLS =
-  "id, product_id, color, size, qty, total_price, status, customer_name, customer_phone, customer_address, created_at, reference, market, unit_price";
+  "id, product_id, color, size, qty, total_price, status, customer_name, customer_phone, customer_address, notes, governorate, delegation, created_at, reference, unit_price, whatsapp_validated_at, return_received, return_defective, return_restocked, return_note";
 
 export async function listOrders(): Promise<Order[]> {
   const { data, error } = await db.from("orders").select(COLS).order("created_at", { ascending: false }).limit(500);
@@ -67,6 +85,7 @@ export async function listOrders(): Promise<Order[]> {
   }
 
   const map = new Map<string, Order>();
+  const validated = new Map<string, number>();
   for (const r of rows) {
     const key = r.reference ?? r.id;
     const qty = Number(r.qty);
@@ -80,6 +99,7 @@ export async function listOrders(): Promise<Order[]> {
       unitPrice: r.unit_price === null ? (qty > 0 ? total / qty : 0) : Number(r.unit_price),
       total,
     };
+    if (r.whatsapp_validated_at) validated.set(key, (validated.get(key) ?? 0) + 1);
     const ex = map.get(key);
     if (ex) {
       ex.lines.push(line);
@@ -90,26 +110,64 @@ export async function listOrders(): Promise<Order[]> {
         key,
         reference: r.reference ?? "—",
         createdAt: r.created_at ?? "",
-        market: r.market === "IT" ? "IT" : "TN",
         status: r.status ?? "new",
         name: r.customer_name ?? "",
         phone: r.customer_phone ?? "",
+        governorate: r.governorate ?? "",
+        delegation: r.delegation ?? "",
         address: r.customer_address ?? "",
+        notes: r.notes ?? "",
         lines: [line],
         ids: [r.id],
         total,
+        whatsappValidated: false,
+        returnReceived: r.return_received,
+        returnDefective: r.return_defective,
+        returnRestocked: r.return_restocked,
+        returnNote: r.return_note ?? "",
       });
     }
   }
-  return Array.from(map.values());
+  const out = Array.from(map.values());
+  for (const o of out) o.whatsappValidated = (validated.get(o.key) ?? 0) === o.lines.length;
+  return out;
+}
+
+function explain(error: { code?: string | undefined; message?: string | undefined }): Error {
+  const m = error.message ?? "";
+  if (m.includes("out_of_stock")) return new Error("Stock insuffisant pour réactiver cette commande.");
+  if (m.includes("order_active")) return new Error("Suppression impossible : la commande est encore active. Elle doit être Livrée, Annulée ou Retournée.");
+  if (m.includes("whatsapp_not_validated")) return new Error("Suppression impossible : la validation WhatsApp n'est pas confirmée.");
+  if (m.includes("order_returned")) return new Error("Cette commande est retournée : son statut ne peut plus changer.");
+  if (m.includes("use_return_for_delivered")) return new Error("Une commande livrée ne s'annule pas : utilisez « Retour ».");
+  if (m.includes("order_not_returnable")) return new Error("Seule une commande Expédiée ou Livrée peut être retournée.");
+  return new Error(describeDbError(error));
 }
 
 export async function setOrderStatus(ids: string[], status: string): Promise<void> {
   const { error } = await db.rpc("admin_set_order_status", { p_ids: ids, p_status: status });
-  if (error) {
-    if (error.message.includes("out_of_stock")) {
-      throw new Error("Stock insuffisant pour réactiver cette commande.");
-    }
-    throw new Error(describeDbError(error));
-  }
+  if (error) throw explain(error);
+}
+
+export async function markWhatsappValidated(ids: string[]): Promise<void> {
+  const { error } = await db.rpc("admin_mark_whatsapp_validated", { p_ids: ids });
+  if (error) throw explain(error);
+}
+
+export async function returnOrders(ids: string[], received: boolean, defective: boolean, note: string): Promise<void> {
+  const { error } = await db.rpc("admin_return_orders", {
+    p_ids: ids, p_received: received, p_defective: defective, p_note: note,
+  });
+  if (error) throw explain(error);
+}
+
+export async function deleteOrders(ids: string[]): Promise<void> {
+  const { error } = await db.rpc("admin_delete_orders", { p_ids: ids });
+  if (error) throw explain(error);
+}
+
+/** wa.me number for a Tunisian phone: digits only, 216 prefix added when missing. */
+export function waNumber(phone: string): string {
+  const d = phone.replace(/[^0-9+]/g, "").replace(/^\+/, "").replace(/^00/, "");
+  return d.length === 8 ? "216" + d : d;
 }
