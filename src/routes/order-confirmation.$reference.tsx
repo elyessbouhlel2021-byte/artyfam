@@ -3,7 +3,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/order-confirmation/$reference")({
-  head: () => ({ meta: [{ title: "Confirmation | ARTYFAM" }, { name: "description", content: "Aperçu de confirmation de commande ARTYFAM." }, { property: "og:title", content: "Confirmation | ARTYFAM" }, { property: "og:description", content: "Aperçu de confirmation de commande ARTYFAM." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Confirmation | FAMELIO SHOP" }, { name: "description", content: "Aperçu de confirmation de commande FAMELIO SHOP." }, { property: "og:title", content: "Confirmation | FAMELIO SHOP" }, { property: "og:description", content: "Aperçu de confirmation de commande FAMELIO SHOP." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Confirmation,
 });
 

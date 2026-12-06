@@ -1,27 +1,27 @@
-import type { Lang, Product } from "@/data/catalog";
-import { MARKETS, PAGE_SIZE, type MarketCode } from "@/data/config";
+import type { Lang, Origin, Product } from "@/data/catalog";
+import { PAGE_SIZE, STORE } from "@/data/config";
 
 const LOCALES: Record<Lang, string> = { fr: "fr", it: "it", ar: "ar" };
 
-export function formatPrice(amount: number, market: MarketCode, lang: Lang) {
-  const currency = MARKETS[market].currency;
-  return new Intl.NumberFormat(`${LOCALES[lang]}-${market}`, {
+/** Every price in the store is in Tunisian dinars (TND), shown with 3 decimals. */
+export function formatPrice(amount: number, lang: Lang) {
+  return new Intl.NumberFormat(`${LOCALES[lang]}-${STORE.marketCode}`, {
     style: "currency",
-    currency,
-    minimumFractionDigits: currency === "TND" ? 3 : 2,
-    maximumFractionDigits: currency === "TND" ? 3 : 2,
+    currency: STORE.currency,
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
     numberingSystem: "latn",
   }).format(amount);
 }
 
-export function unitPrice(p: Product, market: MarketCode) {
-  const cur = MARKETS[market].currency;
-  return p.salePrice ? p.salePrice[cur] : p.price[cur];
+export function unitPrice(p: Product) {
+  return p.salePrice ?? p.price;
 }
 
 export interface CatalogQuery {
   q?: string | undefined;
   cat?: string | undefined;
+  origin?: Origin | undefined;
   min?: number | undefined;
   max?: number | undefined;
   size?: string | undefined;
@@ -31,13 +31,15 @@ export interface CatalogQuery {
   page?: number | undefined;
 }
 
-export function queryCatalog(query: CatalogQuery, market: MarketCode, products: Product[]) {
+export function queryCatalog(query: CatalogQuery, products: Product[]) {
   const q = query.q?.trim().toLowerCase();
   let list = products.filter((p) => {
     if (q && !Object.values(p.name).some((n) => n.toLowerCase().includes(q))) return false;
     if (query.cat && p.category !== query.cat) return false;
-    if (p.markets && !p.markets.includes(MARKETS[market].currency)) return false;
-    const price = unitPrice(p, market);
+    if (p.soldInTunisia === false) return false;
+    // Origin only filters the list: it never changes price, stock or shipping.
+    if (query.origin && p.origin !== query.origin) return false;
+    const price = unitPrice(p);
     if (query.min != null && price < query.min) return false;
     if (query.max != null && price > query.max) return false;
     if (query.size && !p.sizes.includes(query.size)) return false;
@@ -47,8 +49,8 @@ export function queryCatalog(query: CatalogQuery, market: MarketCode, products: 
   });
   const sort = query.sort ?? "newest";
   list = [...list].sort((a, b) =>
-    sort === "price_asc" ? unitPrice(a, market) - unitPrice(b, market)
-    : sort === "price_desc" ? unitPrice(b, market) - unitPrice(a, market)
+    sort === "price_asc" ? unitPrice(a) - unitPrice(b)
+    : sort === "price_desc" ? unitPrice(b) - unitPrice(a)
     : b.createdAt.localeCompare(a.createdAt),
   );
   const total = list.length;
@@ -61,9 +63,11 @@ export function parseCatalogSearch(s: Record<string, unknown>): CatalogQuery {
   const num = (v: unknown) => (v === undefined || v === "" || isNaN(Number(v)) ? undefined : Number(v));
   const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
   const sort = str(s["sort"]);
+  const origin = str(s["origin"]);
   return {
     q: str(s["q"]) ?? (typeof s["q"] === "number" ? String(s["q"]) : undefined),
     cat: str(s["cat"]),
+    origin: origin === "tunisia" || origin === "italy" ? origin : undefined,
     min: num(s["min"]),
     max: num(s["max"]),
     size: str(s["size"]) ?? (typeof s["size"] === "number" ? String(s["size"]) : undefined),
@@ -74,9 +78,9 @@ export function parseCatalogSearch(s: Record<string, unknown>): CatalogQuery {
   };
 }
 
-export function cartTotals(subtotal: number, market: MarketCode) {
-  const m = MARKETS[market];
-  const free = m.freeDeliveryThreshold != null && subtotal >= m.freeDeliveryThreshold;
-  const delivery = subtotal === 0 || free ? 0 : m.deliveryFee;
-  return { subtotal, delivery, total: subtotal + delivery, free, threshold: m.freeDeliveryThreshold };
+export function cartTotals(subtotal: number) {
+  const threshold = STORE.freeDeliveryThreshold;
+  const free = threshold != null && subtotal >= threshold;
+  const delivery = subtotal === 0 || free ? 0 : STORE.deliveryFee;
+  return { subtotal, delivery, total: subtotal + delivery, free, threshold };
 }

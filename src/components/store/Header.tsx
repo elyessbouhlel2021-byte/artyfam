@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { LanguageSelector, Logo, MarketSelector, ThemeToggle } from "./bits";
+import { LanguageSelector, Logo, ThemeToggle } from "./bits";
 
 function SearchForm({ onDone }: { onDone?: () => void }) {
   const { t } = useStore();
@@ -31,7 +31,7 @@ export function Header() {
         <button className="inline-flex h-9 w-9 items-center justify-center rounded-md md:hidden" aria-label={t.nav.menu} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
-        <Link to="/" aria-label={`ARTYFAM — ${t.nav.home}`} className="shrink-0"><Logo /></Link>
+        <Link to="/" aria-label={`FAMELIO SHOP — ${t.nav.home}`} className="shrink-0"><Logo /></Link>
         <nav aria-label="Main" className="ms-6 hidden items-center gap-6 md:flex">
           <Link to="/" className={linkCls} activeProps={active} activeOptions={{ exact: true }}>{t.nav.home}</Link>
           <Link to="/shop" className={linkCls} activeProps={active}>{t.nav.shop}</Link>
@@ -39,7 +39,6 @@ export function Header() {
         </nav>
         <div className="ms-auto hidden w-56 lg:block"><SearchForm /></div>
         <div className="ms-auto flex items-center gap-2 lg:ms-0">
-          <MarketSelector className="hidden sm:block" />
           <LanguageSelector />
           <ThemeToggle />
           <Link to="/cart" aria-label={`${t.nav.cart} (${cartCount})`} className="relative inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:opacity-90">
@@ -57,7 +56,6 @@ export function Header() {
             <Link to="/" onClick={() => setOpen(false)} className="py-2">{t.nav.home}</Link>
             <Link to="/shop" onClick={() => setOpen(false)} className="py-2">{t.nav.shop}</Link>
             <Link to="/contact" onClick={() => setOpen(false)} className="py-2">{t.nav.contact}</Link>
-            <div className="pt-2 sm:hidden"><MarketSelector className="w-full" /></div>
           </div>
         </nav>
       )}

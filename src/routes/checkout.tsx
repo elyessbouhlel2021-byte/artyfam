@@ -3,14 +3,14 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { placeOrder } from "@/integrations/supabase/storefront";
-import { MARKETS, type MarketCode } from "@/data/config";
+import { STORE } from "@/data/config";
 import { seo } from "@/lib/seo";
 import { PageHeader } from "@/components/store/bits";
 import { OrderSummary, useCartLines } from "@/components/store/OrderSummary";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/checkout")({
-  head: () => seo("Commande", "Finalisez votre commande ARTYFAM — paiement à la livraison."),
+  head: () => seo("Commande", "Finalisez votre commande FAMELIO SHOP — paiement à la livraison."),
   component: Checkout,
 });
 
@@ -41,7 +41,7 @@ type Fields = { firstName: string; lastName: string; region: string; address: st
 const empty: Fields = { firstName: "", lastName: "", region: "", address: "", phone: "" };
 
 function Checkout() {
-  const { t, market, setMarket, lang, hydrated, cart, removeLine } = useStore();
+  const { t, lang, hydrated, cart, removeLine } = useStore();
   const { lines, ready } = useCartLines();
   const navigate = useNavigate();
   const [v, setV] = useState<Fields>(empty);
@@ -66,7 +66,6 @@ function Checkout() {
     setErrorDetail("");
     try {
       const ref = await placeOrder({
-        market,
         name: (v.firstName + " " + v.lastName).trim(),
         phone: v.phone.trim(),
         address: v.address.trim() + ", " + v.region,
@@ -135,21 +134,18 @@ function Checkout() {
                 {F({ k: "lastName", label: t.checkout.lastName, children: <input autoComplete="family-name" {...bind("lastName")} /> })}
                 <div>
                   <label htmlFor="country" className="mb-1.5 block text-sm font-medium">{t.checkout.country}</label>
-                  <select id="country" value={market} onChange={(e) => { setMarket(e.target.value as MarketCode); setV((p) => ({ ...p, region: "" })); }}
-                    className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm">
-                    {(Object.keys(MARKETS) as MarketCode[]).map((m) => <option key={m} value={m}>{t.market[m]}</option>)}
-                  </select>
+                  <input id="country" readOnly value={t.origin.tunisia} className="h-11 w-full rounded-md border border-input bg-muted px-3 text-sm" />
                 </div>
                 {F({ k: "region", label: t.checkout.region, children: (
                   <select {...bind("region")}>
                     <option value="">{t.checkout.selectRegion}</option>
-                    {MARKETS[market].regions.map((r) => <option key={r} value={r}>{r}</option>)}
+                    {STORE.regions.map((r) => <option key={r} value={r}>{r}</option>)}
                   </select>
                 ) })}
                 <div className="sm:col-span-2">
                   {F({ k: "address", label: t.checkout.address, children: <textarea rows={3} autoComplete="street-address" {...bind("address")} className={cn(input("address"), "h-auto py-2")} /> })}
                 </div>
-                {F({ k: "phone", label: t.checkout.phone, children: <input type="tel" dir="ltr" autoComplete="tel" placeholder={market === "TN" ? "+216" : "+39"} {...bind("phone")} /> })}
+                {F({ k: "phone", label: t.checkout.phone, children: <input type="tel" dir="ltr" autoComplete="tel" placeholder="+216" {...bind("phone")} /> })}
               </div>
             </section>
             <section className="rounded-lg border bg-card p-6">

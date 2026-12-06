@@ -1,5 +1,4 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { MARKETS, type Market } from "@/integrations/supabase/product-prices-admin";
 import { loadOptions, saveStock, variantLabel, type OptionsData } from "@/integrations/supabase/product-options-admin";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
@@ -10,7 +9,7 @@ const noEnterSubmit = (e: KeyboardEvent<HTMLInputElement>) => {
 
 export function StockPanel({ productId }: { productId?: string | undefined }) {
   const [data, setData] = useState<OptionsData | null>(null);
-  const [qty, setQty] = useState<Record<string, Record<Market, string>>>({});
+  const [qty, setQty] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(Boolean(productId));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,8 +22,8 @@ export function StockPanel({ productId }: { productId?: string | undefined }) {
         .then((d) => {
           if (cancelled) return;
           setData(d);
-          const q: Record<string, Record<Market, string>> = {};
-          for (const v of d.variants) q[v.id] = { TN: String(v.quantities.TN), IT: String(v.quantities.IT) };
+          const q: Record<string, string> = {};
+          for (const v of d.variants) q[v.id] = String(v.quantity);
           setQty(q);
         })
         .catch((e) => { if (!cancelled) setError(errMsg(e)); })
@@ -66,7 +65,7 @@ export function StockPanel({ productId }: { productId?: string | undefined }) {
     try {
       await saveStock(variants.map((v) => ({
         variantId: v.id,
-        quantities: qty[v.id] ?? { TN: String(v.quantities.TN), IT: String(v.quantities.IT) },
+        quantity: qty[v.id] ?? String(v.quantity),
       })));
       setNotice("Stock enregistré.");
     } catch (e) {
@@ -79,7 +78,7 @@ export function StockPanel({ productId }: { productId?: string | undefined }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Stock indépendant par variante et par marché. Les clients ne voient jamais la quantité exacte, seulement la disponibilité.
+        Stock indépendant par variante. Les clients ne voient jamais la quantité exacte, seulement la disponibilité.
       </p>
       {error && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
       {notice && <div role="status" className="rounded-md border bg-card p-3 text-sm">{notice}</div>}
@@ -89,29 +88,26 @@ export function StockPanel({ productId }: { productId?: string | undefined }) {
           <thead className="text-left text-xs uppercase text-muted-foreground">
             <tr>
               <th className="px-4 py-3">Variante</th>
-              {MARKETS.map((m) => <th key={m.code} className="px-4 py-3">{m.title}</th>)}
+              <th className="px-4 py-3">Stock</th>
             </tr>
           </thead>
           <tbody>
             {variants.map((v) => {
-              const base: Record<Market, string> = { TN: String(v.quantities.TN), IT: String(v.quantities.IT) };
-              const row = qty[v.id] ?? base;
+              const value = qty[v.id] ?? String(v.quantity);
               return (
                 <tr key={v.id} className="border-t align-middle">
                   <td className="px-4 py-3 font-medium">
                     {variantLabel(v, groups)}
                     {!v.is_active && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">Inactive</span>}
                   </td>
-                  {MARKETS.map((m) => (
-                    <td key={m.code} className="px-4 py-3">
-                      <input inputMode="numeric" aria-label={`Stock ${variantLabel(v, groups)} - ${m.title}`} className={qtyCls}
-                        value={row[m.code]} onKeyDown={noEnterSubmit}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          setQty((q) => ({ ...q, [v.id]: { ...(q[v.id] ?? base), [m.code]: value } }));
-                        }} />
-                    </td>
-                  ))}
+                  <td className="px-4 py-3">
+                    <input inputMode="numeric" aria-label={`Stock ${variantLabel(v, groups)}`} className={qtyCls}
+                      value={value} onKeyDown={noEnterSubmit}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setQty((q) => ({ ...q, [v.id]: next }));
+                      }} />
+                  </td>
                 </tr>
               );
             })}

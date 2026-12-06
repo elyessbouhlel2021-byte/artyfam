@@ -14,18 +14,18 @@ export const Route = createFileRoute("/")({
     const [categories, products] = await Promise.all([fetchCategories(), fetchPublishedProducts()]);
     return { categories, products };
   },
-  head: () => seo("Accueil", "ARTYFAM — produits livrés en Tunisie et en Italie."),
+  head: () => seo("Accueil", "FAMELIO SHOP — produits livrés en Tunisie."),
   component: Home,
 });
 
 function Home() {
-  const { t, lang, market } = useStore();
+  const { t, lang } = useStore();
   const { categories, products } = Route.useLoaderData();
   const { page } = Route.useSearch();
   const navigate = Route.useNavigate();
   const homeCategories = categories.filter((c) => c.showOnHome !== false);
   const newest = [...products].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
-  const all = queryCatalog({ page }, market, products);
+  const all = queryCatalog({ page }, products);
 
   return (
     <>
@@ -42,7 +42,7 @@ function Home() {
       </section>
 
       {homeCategories.length > 0 && (
-        <Section title={t.home.categories} eyebrow="ARTYFAM">
+        <Section title={t.home.categories} eyebrow="FAMELIO SHOP">
           <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-6">
             {homeCategories.map((c) => (
               <Link key={c.slug} to="/shop" search={{ cat: c.slug }} className="group block">

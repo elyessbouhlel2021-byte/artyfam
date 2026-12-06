@@ -15,7 +15,7 @@ import { reportRuntimeError } from "../lib/error-reporting";
 import { StoreProvider } from "@/lib/store";
 import { Header } from "@/components/store/Header";
 import { Footer } from "@/components/store/Footer";
-import { MarketGate, WhatsAppButton } from "@/components/store/Overlays";
+import { WhatsAppButton } from "@/components/store/Overlays";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -83,8 +83,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ARTYFAM" },
-      { name: "description", content: "ARTYFAM — boutique en ligne pour la Tunisie et l'Italie." },
+      { title: "FAMELIO SHOP" },
+      { name: "description", content: "FAMELIO SHOP — boutique en ligne pour la Tunisie." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -133,7 +133,6 @@ function RootComponent() {
           <Footer />
         </div>
         <WhatsAppButton />
-        <MarketGate />
         <Toaster position="top-center" />
       </StoreProvider>
     </QueryClientProvider>

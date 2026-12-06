@@ -56,7 +56,7 @@ function AdminLogin() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-surface px-4">
       <div className="w-full max-w-sm rounded-lg border bg-card p-8 shadow-soft">
-        <h1 className="text-center text-2xl font-display">ARTYFAM Admin</h1>
+        <h1 className="text-center text-2xl font-display">FAMELIO SHOP Admin</h1>
         <p className="mt-2 text-center text-sm text-muted-foreground">
           Connectez-vous pour acceder au tableau de bord.
         </p>

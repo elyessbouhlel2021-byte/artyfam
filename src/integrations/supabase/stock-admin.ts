@@ -1,5 +1,6 @@
-// Browser-side stock overview (all variants, both markets). Admin only through RLS.
+// Browser-side stock overview (all variants, Tunisia only). Admin only through RLS.
 import { db, describeDbError } from "./admin-db";
+import { MARKET_CODE } from "./product-prices-admin";
 
 export interface StockRow {
   variantId: string;
@@ -8,8 +9,7 @@ export interface StockRow {
   label: string;
   sku: string;
   active: boolean;
-  TN: number;
-  IT: number;
+  quantity: number;
 }
 
 type Maybe<T> = T | T[] | null;
@@ -50,11 +50,7 @@ export async function listStock(): Promise<StockRow[]> {
       })
       .filter((x): x is { text: string; order: number } => x !== null)
       .sort((a, b) => a.order - b.order);
-    const q = { TN: 0, IT: 0 };
-    for (const s of r.variant_stock ?? []) {
-      if (s.market === "TN") q.TN = Number(s.quantity);
-      if (s.market === "IT") q.IT = Number(s.quantity);
-    }
+    const stockRow = (r.variant_stock ?? []).find((s) => s.market === MARKET_CODE);
     return {
       variantId: r.id,
       productId: r.product_id,
@@ -62,8 +58,7 @@ export async function listStock(): Promise<StockRow[]> {
       label: parts.length ? parts.map((p) => p.text).join(" / ") : "Variante unique",
       sku: r.sku ?? "",
       active: r.is_active,
-      TN: q.TN,
-      IT: q.IT,
+      quantity: stockRow ? Number(stockRow.quantity) : 0,
     };
   });
   return rows.sort((a, b) => a.productName.localeCompare(b.productName) || a.label.localeCompare(b.label));

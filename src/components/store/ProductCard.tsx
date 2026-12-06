@@ -2,30 +2,28 @@ import { Link } from "@tanstack/react-router";
 import type { Product } from "@/data/catalog";
 import { useStore } from "@/lib/store";
 import { formatPrice } from "@/lib/shop";
-import { MARKETS } from "@/data/config";
 import { ImagePlaceholder } from "./bits";
 
 export function PriceTag({ product, className }: { product: Product; className?: string }) {
-  const { market, lang } = useStore();
-  const cur = MARKETS[market].currency;
+  const { lang } = useStore();
   return (
     <div className={className}>
       {product.salePrice ? (
         <span className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-semibold text-promo dark:text-foreground">{formatPrice(product.salePrice[cur], market, lang)}</span>
-          <s className="text-xs text-muted-foreground">{formatPrice(product.price[cur], market, lang)}</s>
+          <span className="font-semibold text-promo dark:text-foreground">{formatPrice(product.salePrice, lang)}</span>
+          <s className="text-xs text-muted-foreground">{formatPrice(product.price, lang)}</s>
         </span>
       ) : (
-        <span className="font-semibold">{formatPrice(product.price[cur], market, lang)}</span>
+        <span className="font-semibold">{formatPrice(product.price, lang)}</span>
       )}
     </div>
   );
 }
 
 export function ProductCard({ product }: { product: Product }) {
-  const { lang, t, market } = useStore();
+  const { lang, t } = useStore();
   const first = product.colors[0];
-  const out = (product.stock?.[MARKETS[market].currency] ?? product.availability) === "out";
+  const out = product.availability === "out";
   return (
     <article className="group relative flex flex-col">
       <Link to="/product/$slug" params={{ slug: product.slug }} className="block overflow-hidden rounded-lg border bg-card">

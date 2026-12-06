@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "./client";
 import type { Availability, Category, ColorVariant, Product, L10n } from "@/data/catalog";
+import { STORE } from "@/data/config";
 
 const sb = supabase as unknown as SupabaseClient;
 const BUCKET = "product-images";
@@ -36,6 +37,7 @@ interface RawProduct {
   category_id: string | null;
   status: string;
   created_at: string;
+  origin?: string | null;
 }
 
 interface RawImage { product_id: string; storage_path: string; sort_order: number; is_primary: boolean; option_value_id: string | null }
@@ -158,11 +160,9 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
 
     const prices = x.prices.get(p.id) ?? [];
     const tn = prices.find((r) => r.market === "TN");
-    const it = prices.find((r) => r.market === "IT");
     const legacy: Legacy = { price: Number(p.price), original: p.original_price === null ? null : Number(p.original_price) };
     const pTn = marketPrice(tn, legacy, now);
-    const pIt = marketPrice(it, legacy, now);
-    const onSale = pTn.sale !== null || pIt.sale !== null;
+    const onSale = pTn.sale !== null;
 
     const groups = x.groups.get(p.id) ?? [];
     const colorGroup = groups.find((g) => g.kind === "color");
@@ -183,12 +183,8 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
     const variants = x.variants.get(p.id) ?? [];
     const avail = (flag: (v: RawVariant) => boolean): Availability =>
       variants.length === 0 || variants.some(flag) ? "in_stock" : "out";
-    const offered: ("TND" | "EUR")[] | undefined =
-      prices.length === 0 ? undefined : ([tn ? "TND" : null, it ? "EUR" : null].filter((m) => m !== null) as ("TND" | "EUR")[]);
-    const stock = {
-      TND: offered && !offered.includes("TND") ? "out" : avail((v) => v.in_stock_tn),
-      EUR: offered && !offered.includes("EUR") ? "out" : avail((v) => v.in_stock_it),
-    } as { TND: Availability; EUR: Availability };
+    const soldInTunisia = prices.length === 0 ? undefined : tn !== undefined;
+    const availability: Availability = soldInTunisia === false || !avail((v) => v.in_stock_tn) ? "out" : "in_stock";
     const colorIds = new Map(sortedValues(colorGroup).map((v) => [v.id, v.value_fr.trim().toLowerCase()] as const));
     const sizeIds = new Map(sortedValues(textGroup).map((v) => [v.id, v.value_fr] as const));
     const variantStock = variants.map((v) => {
@@ -196,8 +192,7 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
       return {
         colorKey: ids.map((i) => colorIds.get(i)).find(Boolean) ?? null,
         size: ids.map((i) => sizeIds.get(i)).find(Boolean) ?? null,
-        TND: v.in_stock_tn,
-        EUR: v.in_stock_it,
+        inStock: v.in_stock_tn,
       };
     });
 
@@ -206,43 +201,47 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
       name: l10n(p.name_fr, p.name_it, p.name_ar),
       description: l10n(p.description_fr, p.description_it, p.description_ar),
       category: p.category_id ?? "",
-      price: { TND: pTn.regular, EUR: pIt.regular },
-      salePrice: onSale ? { TND: pTn.sale ?? pTn.regular, EUR: pIt.sale ?? pIt.regular } : undefined,
-      promoLabel: onSale ? promoLabel([pTn.sale !== null ? tn : undefined, pIt.sale !== null ? it : undefined]) : undefined,
+      price: pTn.regular,
+      salePrice: onSale ? (pTn.sale ?? pTn.regular) : undefined,
+      promoLabel: onSale ? promoLabel([tn]) : undefined,
       colors,
       sizes,
-      availability: stock.TND === "out" && stock.EUR === "out" ? "out" : "in_stock",
+      availability,
       createdAt: p.created_at,
       featured: false,
       images: imgs,
-      stock,
-      markets: offered,
+      soldInTunisia,
+      origin: p.origin === "tunisia" || p.origin === "italy" ? p.origin : undefined,
       variantStock,
     };
   });
 }
 
-export async function fetchPublishedProducts(): Promise<Product[]> {
-  const { data, error } = await supabase
-    .from("products" as never)
-    .select(PRODUCT_COLUMNS)
-    .eq("status", "published")
-    .order("created_at", { ascending: false })
-    .returns<RawProduct[]>();
+type Res<T> = { data: T | null; error: { message: string } | null };
 
-  if (error) throw new Error(`Échec du chargement des produits : ${error.message}`);
+// "origin" only exists after migration 009. Ask for it first; if the database says the column
+// is missing, retry without it so the storefront works before and after the migration.
+async function withOrigin<T>(run: (columns: string) => PromiseLike<Res<T>>): Promise<Res<T>> {
+  const first = await run(`${PRODUCT_COLUMNS}, origin`);
+  if (first.error && /origin/i.test(first.error.message)) return run(PRODUCT_COLUMNS);
+  return first;
+}
+
+export async function fetchPublishedProducts(): Promise<Product[]> {
+  const { data, error } = await withOrigin<RawProduct[]>((columns) =>
+    supabase.from("products" as never).select(columns).eq("status", "published").order("created_at", { ascending: false }).returns<RawProduct[]>(),
+  );
+
+  if (error) throw new Error(`\u00c9chec du chargement des produits : ${error.message}`);
   return buildProducts(data ?? []);
 }
 
 export async function fetchProductById(id: string): Promise<Product | null> {
-  const { data, error } = await supabase
-    .from("products" as never)
-    .select(PRODUCT_COLUMNS)
-    .eq("id", id)
-    .returns<RawProduct[]>()
-    .maybeSingle();
+  const { data, error } = await withOrigin<RawProduct>((columns) =>
+    supabase.from("products" as never).select(columns).eq("id", id).returns<RawProduct[]>().maybeSingle(),
+  );
 
-  if (error) throw new Error(`Échec du chargement du produit : ${error.message}`);
+  if (error) throw new Error(`\u00c9chec du chargement du produit : ${error.message}`);
   if (!data) return null;
   const [product] = await buildProducts([data]);
   return product ?? null;
@@ -250,20 +249,21 @@ export async function fetchProductById(id: string): Promise<Product | null> {
 
 export async function fetchProductsByIds(ids: string[]): Promise<Product[]> {
   if (ids.length === 0) return [];
-  const { data, error } = await sb.from("products").select(PRODUCT_COLUMNS).in("id", ids).eq("status", "published");
-  if (error) throw new Error("Échec du chargement du panier : " + error.message);
-  return buildProducts((data ?? []) as RawProduct[]);
+  const { data, error } = await withOrigin<RawProduct[]>((columns) =>
+    sb.from("products").select(columns).in("id", ids).eq("status", "published") as unknown as PromiseLike<Res<RawProduct[]>>,
+  );
+  if (error) throw new Error("\u00c9chec du chargement du panier : " + error.message);
+  return buildProducts(data ?? []);
 }
 
 export async function placeOrder(input: {
-  market: "TN" | "IT";
   name: string;
   phone: string;
   address: string;
   lines: { product_id: string; color: string; size: string; qty: number }[];
 }): Promise<string> {
   const { data, error } = await sb.rpc("place_order", {
-    p_market: input.market,
+    p_market: STORE.marketCode,
     p_name: input.name,
     p_phone: input.phone,
     p_address: input.address,

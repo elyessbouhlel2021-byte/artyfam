@@ -1,7 +1,7 @@
-// Browser-side options, variants and stock administration (Checkpoint G2).
+// Browser-side options, variants and stock administration (single store: Tunisia only).
 // Rights are enforced by the database (admin-only RLS), never by this file.
 import { db, describeDbError } from "./admin-db";
-import { MARKETS, type Market } from "./product-prices-admin";
+import { MARKET_CODE } from "./product-prices-admin";
 
 export type OptionKind = "text" | "color";
 export const MAX_COMBINATIONS = 200;
@@ -32,7 +32,7 @@ export interface Variant {
   is_active: boolean;
   option_key: string;
   valueIds: string[];
-  quantities: Record<Market, number>;
+  quantity: number;
 }
 export interface OptionsData {
   groups: OptionGroup[];
@@ -64,7 +64,7 @@ interface RawVariant {
   is_active: boolean;
   option_key: string | null;
   product_variant_options: { value_id: string }[] | null;
-  variant_stock: { market: Market; quantity: number }[] | null;
+  variant_stock: { market: string; quantity: number }[] | null;
 }
 
 function sortVariants(variants: Variant[], groups: OptionGroup[]): Variant[] {
@@ -131,15 +131,14 @@ export async function loadOptions(productId: string): Promise<OptionsData> {
   }));
 
   const variants: Variant[] = ((v.data ?? []) as RawVariant[]).map((r) => {
-    const q: Record<Market, number> = { TN: 0, IT: 0 };
-    for (const s of r.variant_stock ?? []) q[s.market] = Number(s.quantity);
+    const stockRow = (r.variant_stock ?? []).find((s) => s.market === MARKET_CODE);
     return {
       id: r.id,
       sku: r.sku ?? "",
       is_active: r.is_active,
       option_key: r.option_key ?? "",
       valueIds: (r.product_variant_options ?? []).map((o) => o.value_id),
-      quantities: q,
+      quantity: stockRow ? Number(stockRow.quantity) : 0,
     };
   });
 
@@ -311,10 +310,10 @@ export async function generateVariants(productId: string, groups: OptionGroup[],
   try {
     const byKey = new Map(missing.map((c) => [keyOf(c), c] as const));
     const links: { variant_id: string; value_id: string }[] = [];
-    const stockRows: { variant_id: string; market: Market; quantity: number }[] = [];
+    const stockRows: { variant_id: string; market: string; quantity: number }[] = [];
     for (const r of created) {
       for (const v of byKey.get(r.option_key) ?? []) links.push({ variant_id: r.id, value_id: v.id });
-      for (const m of MARKETS) stockRows.push({ variant_id: r.id, market: m.code, quantity: 0 });
+      stockRows.push({ variant_id: r.id, market: MARKET_CODE, quantity: 0 });
     }
     if (links.length) {
       const l = await db.from("product_variant_options").insert(links);
@@ -347,18 +346,16 @@ export async function setVariantSku(id: string, sku: string): Promise<void> {
 
 /* ---------- stock ---------- */
 
-export async function saveStock(entries: { variantId: string; quantities: Record<Market, string> }[]): Promise<void> {
+export async function saveStock(entries: { variantId: string; quantity: string }[]): Promise<void> {
   const now = new Date().toISOString();
-  const rows: { variant_id: string; market: Market; quantity: number; updated_at: string }[] = [];
+  const rows: { variant_id: string; market: string; quantity: number; updated_at: string }[] = [];
   for (const e of entries) {
-    for (const { code, title } of MARKETS) {
-      const raw = e.quantities[code].trim();
-      const n = raw === "" ? 0 : /^\d+$/.test(raw) ? Number(raw) : NaN;
-      if (!Number.isInteger(n) || n < 0 || n > 1000000) {
-        throw new Error(`${title} : la quantité doit être un entier positif ou nul.`);
-      }
-      rows.push({ variant_id: e.variantId, market: code, quantity: n, updated_at: now });
+    const raw = e.quantity.trim();
+    const n = raw === "" ? 0 : /^\d+$/.test(raw) ? Number(raw) : NaN;
+    if (!Number.isInteger(n) || n < 0 || n > 1000000) {
+      throw new Error("La quantité doit être un entier positif ou nul.");
     }
+    rows.push({ variant_id: e.variantId, market: MARKET_CODE, quantity: n, updated_at: now });
   }
   if (rows.length === 0) return;
   const { data, error } = await db

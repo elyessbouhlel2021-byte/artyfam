@@ -1,4 +1,4 @@
-# ARTYFAM — Frontend ↔ Backend Contract
+# FAMELIO SHOP — Frontend ↔ Backend Contract
 
 Status: the storefront is **frontend-only** today. All data comes from mock
 files; no backend calls exist yet. This document is the handoff contract for

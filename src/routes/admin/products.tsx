@@ -15,7 +15,7 @@ import {
 } from "@/integrations/supabase/products-admin";
 
 export const Route = createFileRoute("/admin/products")({
-  head: () => ({ meta: [{ title: "Produits | ARTYFAM Admin" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Produits | FAMELIO SHOP Admin" }, { name: "robots", content: "noindex" }] }),
   component: AdminProductsLayout,
 });
 
@@ -36,8 +36,7 @@ const actionBtn =
   "inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50";
 
 function formatPrice(p: ProductListRow): string {
-  const digits = p.market === "TN" ? 3 : 2;
-  return `${p.price.toFixed(digits)} ${p.market === "TN" ? "TND" : "EUR"}`;
+  return `${p.price.toFixed(3)} TND`;
 }
 
 function ProductsListPage() {
@@ -154,7 +153,6 @@ function ProductsListPage() {
                   <th className="px-4 py-3">Image</th>
                   <th className="px-4 py-3">Produit</th>
                   <th className="px-4 py-3">Catégorie</th>
-                  <th className="px-4 py-3">Marché</th>
                   <th className="px-4 py-3">Prix</th>
                   <th className="px-4 py-3">Statut</th>
                   <th className="px-4 py-3">Variantes</th>
@@ -183,7 +181,6 @@ function ProductsListPage() {
                         {p.is_featured && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">Mis en avant</span>}
                       </td>
                       <td className="px-4 py-3">{p.category_id ? (categoryName.get(p.category_id) ?? "—") : "—"}</td>
-                      <td className="px-4 py-3">{p.market === "TN" ? "Tunisie" : "Italie"}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {formatPrice(p)}
                         {p.original_price !== null && p.original_price > p.price && (

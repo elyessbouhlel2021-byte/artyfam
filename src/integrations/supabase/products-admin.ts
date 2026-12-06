@@ -2,9 +2,9 @@
 // Rights are enforced by the database (RLS "admin manage products"), never by this file.
 import { db, describeDbError } from "./admin-db";
 import { publicUrl } from "./product-images-admin";
+import { MARKET_CODE } from "./product-prices-admin";
 
 export type ProductStatus = "draft" | "published" | "hidden";
-export type MarketCode = "TN" | "IT";
 export type ProductOrigin = "tunisia" | "italy";
 export const PAGE_SIZE = 20;
 
@@ -14,7 +14,6 @@ export interface ProductListRow {
   status: ProductStatus;
   price: number;
   original_price: number | null;
-  market: MarketCode;
   category_id: string | null;
   is_featured: boolean;
   created_at: string;
@@ -48,14 +47,13 @@ export interface ProductFormValues {
   // Provisional legacy fields, replaced by per-market pricing in a later checkpoint.
   price: string;
   originalPrice: string;
-  market: MarketCode;
 }
 
 export const EMPTY_PRODUCT: ProductFormValues = {
   nameFr: "", nameIt: "", nameAr: "",
   descriptionFr: "", descriptionIt: "", descriptionAr: "",
   categoryId: "", origin: "", status: "draft", isFeatured: false,
-  price: "", originalPrice: "", market: "TN",
+  price: "", originalPrice: "",
 };
 
 export interface CategoryOption {
@@ -70,7 +68,6 @@ interface RawListRow {
   status: ProductStatus;
   price: number;
   original_price: number | null;
-  market: MarketCode;
   category_id: string | null;
   is_featured: boolean;
   created_at: string;
@@ -92,11 +89,10 @@ interface RawProduct {
   origin: ProductOrigin;
   status: ProductStatus;
   is_featured: boolean;
-  market: MarketCode;
 }
 
 const PRODUCT_COLUMNS =
-  "id, name_fr, name_it, name_ar, description_fr, description_it, description_ar, price, original_price, category_id, origin, status, is_featured, market";
+  "id, name_fr, name_it, name_ar, description_fr, description_it, description_ar, price, original_price, category_id, origin, status, is_featured";
 
 function sanitizeSearch(raw: string): string {
   return raw.replace(/[,()*%_\\"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
@@ -113,7 +109,7 @@ export async function listProducts(q: ProductListQuery): Promise<ProductListResu
   let query = db
     .from("products")
     .select(
-      "id, name_fr, status, price, original_price, market, category_id, is_featured, created_at, product_variants(count), product_images(storage_path, is_primary, sort_order)",
+      "id, name_fr, status, price, original_price, category_id, is_featured, created_at, product_variants(count), product_images(storage_path, is_primary, sort_order)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -135,7 +131,6 @@ export async function listProducts(q: ProductListQuery): Promise<ProductListResu
     status: r.status,
     price: Number(r.price),
     original_price: r.original_price === null ? null : Number(r.original_price),
-    market: r.market,
     category_id: r.category_id,
     is_featured: r.is_featured,
     created_at: r.created_at,
@@ -176,7 +171,6 @@ function toPayload(v: ProductFormValues): Record<string, unknown> {
   if (v.status === "published" && price <= 0) {
     throw new Error("Définissez un prix supérieur à 0 avant de publier.");
   }
-  if (v.market !== "TN" && v.market !== "IT") throw new Error("Marché invalide.");
 
   const text = (s: string, max: number) => s.trim().slice(0, max) || null;
   return {
@@ -192,7 +186,7 @@ function toPayload(v: ProductFormValues): Record<string, unknown> {
     is_featured: v.isFeatured,
     price,
     original_price: originalPrice,
-    market: v.market,
+    market: MARKET_CODE,
   };
 }
 
@@ -210,7 +204,6 @@ function fromRaw(r: RawProduct): ProductFormValues {
     isFeatured: r.is_featured,
     price: String(Number(r.price)),
     originalPrice: r.original_price === null ? "" : String(Number(r.original_price)),
-    market: r.market,
   };
 }
 
@@ -229,15 +222,14 @@ export async function createProduct(values: ProductFormValues): Promise<string> 
 
 export async function updateProduct(id: string, values: ProductFormValues): Promise<void> {
   // Price and market are managed per market (product_market_prices): keep the stored legacy values.
-  const cur = await db.from("products").select("price, original_price, market").eq("id", id).maybeSingle();
+  const cur = await db.from("products").select("price, original_price").eq("id", id).maybeSingle();
   if (cur.error) throw new Error(describeDbError(cur.error));
   if (!cur.data) throw new Error("Produit introuvable.");
-  const stored = cur.data as { price: number; original_price: number | null; market: MarketCode };
+  const stored = cur.data as { price: number; original_price: number | null };
   const checked = toPayload({
     ...values,
     price: String(Number(stored.price)),
     originalPrice: stored.original_price === null ? "" : String(Number(stored.original_price)),
-    market: stored.market,
   });
   delete checked["price"];
   delete checked["original_price"];

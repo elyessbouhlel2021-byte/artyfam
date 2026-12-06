@@ -5,7 +5,7 @@ import { fetchProductsByIds } from "@/integrations/supabase/storefront";
 import { cartTotals, formatPrice, unitPrice } from "@/lib/shop";
 
 export function useCartLines() {
-  const { cart, market, hydrated } = useStore();
+  const { cart, hydrated } = useStore();
   const [products, setProducts] = useState<Record<string, Product>>({});
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const key = Array.from(new Set(cart.map((l) => l.slug))).sort().join(",");
@@ -30,17 +30,17 @@ export function useCartLines() {
   const lines = cart.flatMap((l) => {
     const p = products[l.slug];
     if (!p) return [];
-    const price = unitPrice(p, market);
+    const price = unitPrice(p);
     return [{ ...l, product: p, colorObj: p.colors.find((c) => c.key === l.color), price, total: price * l.qty }];
   });
-  const totals = cartTotals(lines.reduce((s, l) => s + l.total, 0), market);
+  const totals = cartTotals(lines.reduce((s, l) => s + l.total, 0));
   return { lines, totals, ready: hydrated && loadedKey === key };
 }
 
 export function OrderSummary({ children }: { children?: React.ReactNode }) {
-  const { t, market, lang } = useStore();
+  const { t, lang } = useStore();
   const { totals } = useCartLines();
-  const f = (n: number) => formatPrice(n, market, lang);
+  const f = (n: number) => formatPrice(n, lang);
   return (
     <div className="rounded-lg border bg-card p-6">
       <h2 className="mb-4 font-sans text-base font-semibold">{t.checkout.summary}</h2>

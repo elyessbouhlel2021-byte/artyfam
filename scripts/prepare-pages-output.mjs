@@ -77,7 +77,7 @@ async function main() {
     const html = await readFile(indexPath, "utf8");
     if (!/<script[^>]+src=/.test(html)) {
       fail(
-        "index.html contains no client bundle reference — this does not look like the ARTYFAM app",
+        "index.html contains no client bundle reference — this does not look like the FAMELIO SHOP app",
       );
     } else if (!html.includes(`${BASE_PATH}/assets/`)) {
       fail(

@@ -6,7 +6,7 @@ vi.mock("../integrations/supabase/admin-db", () => ({
   describeDbError: (e: { message?: string }) => e?.message ?? "db error",
 }));
 
-import { MARKETS } from "../integrations/supabase/product-prices-admin";
+import { MARKET_CODE } from "../integrations/supabase/product-prices-admin";
 import {
   MAX_COMBINATIONS,
   addValue,
@@ -32,7 +32,7 @@ const group = (id: string, kind: "text" | "color", values: OptionValue[]): Optio
   id, product_id: "p1", name_fr: id, name_it: "", name_ar: "", kind, sort_order: 0, values,
 });
 const variant = (valueIds: string[], option_key = [...valueIds].sort().join("|")): Variant => ({
-  id: "v-" + option_key, sku: "", is_active: true, option_key, valueIds, quantities: { TN: 0, IT: 0 },
+  id: "v-" + option_key, sku: "", is_active: true, option_key, valueIds, quantity: 0,
 });
 
 const color = group("color", "color", [
@@ -128,7 +128,7 @@ describe("generateVariants: database flow", () => {
     }));
   }
 
-  it("creates every combination with links, zero stock per market and legacy columns", async () => {
+  it("creates every combination with links, one zero stock row per variant and legacy columns", async () => {
     setupDb();
     const n = await generateVariants("p1", [color, size], []);
 
@@ -141,7 +141,8 @@ describe("generateVariants: database flow", () => {
     expect(redS).toMatchObject({ color: "Rouge", color_hex: "#ff0000", size: "S", color_it: null, color_ar: null });
 
     expect(inserts["product_variant_options"]).toHaveLength(8); // 4 variants x 2 values
-    expect(inserts["variant_stock"]).toHaveLength(4 * MARKETS.length);
+    expect(inserts["variant_stock"]).toHaveLength(4);
+    expect(inserts["variant_stock"]!.every((r) => r["market"] === MARKET_CODE)).toBe(true);
     expect(inserts["variant_stock"]!.every((r) => r["quantity"] === 0)).toBe(true);
   });
 
@@ -162,7 +163,7 @@ describe("generateVariants: database flow", () => {
     expect(n).toBe(1);
     expect(inserts["product_variants"]![0]).toMatchObject({ option_key: "default", color: "", size: "" });
     expect(inserts["product_variant_options"]).toBeUndefined();
-    expect(inserts["variant_stock"]).toHaveLength(MARKETS.length);
+    expect(inserts["variant_stock"]).toHaveLength(1);
   });
 
   it("rolls back the created variants if linking fails", async () => {
@@ -309,7 +310,7 @@ describe("saveStock", () => {
     }));
   }
 
-  const entry = (TN: string, IT: string, variantId = "v1") => ({ variantId, quantities: { TN, IT } });
+  const entry = (quantity: string, variantId = "v1") => ({ variantId, quantity });
 
   it("does nothing for an empty list", async () => {
     setupUpsert();
@@ -317,58 +318,60 @@ describe("saveStock", () => {
     expect(h.from).not.toHaveBeenCalled();
   });
 
-  it("upserts one row per variant and market with parsed integers", async () => {
+  it("upserts exactly one row per variant, always on the single store market, with parsed integers", async () => {
     setupUpsert();
-    await saveStock([entry("5", " 12 "), entry("0", "7", "v2")]);
+    await saveStock([entry(" 12 "), entry("7", "v2")]);
 
     expect(conflict).toEqual({ onConflict: "variant_id,market" });
-    expect(upserted).toHaveLength(2 * MARKETS.length);
-    const find = (v: string, m: string) => upserted!.find((r) => r["variant_id"] === v && r["market"] === m)!;
-    expect(find("v1", "TN")["quantity"]).toBe(5);
-    expect(find("v1", "IT")["quantity"]).toBe(12);
-    expect(find("v2", "IT")["quantity"]).toBe(7);
+    expect(upserted).toHaveLength(2);
+    expect(upserted!.every((r) => r["market"] === MARKET_CODE)).toBe(true);
+    expect(upserted!.some((r) => r["market"] === "IT")).toBe(false);
+    const find = (v: string) => upserted!.find((r) => r["variant_id"] === v)!;
+    expect(find("v1")["quantity"]).toBe(12);
+    expect(find("v2")["quantity"]).toBe(7);
   });
 
   it("treats empty and whitespace-only fields as 0", async () => {
     setupUpsert();
-    await saveStock([entry("", "   ")]);
+    await saveStock([entry("   "), entry("", "v2")]);
+    expect(upserted).toHaveLength(2);
     expect(upserted!.every((r) => r["quantity"] === 0)).toBe(true);
   });
 
-  it("rejects decimals, negatives, text and out-of-range numbers, naming the market", async () => {
+  it("rejects decimals, negatives, text and out-of-range numbers with one generic message", async () => {
     setupUpsert();
-    await expect(saveStock([entry("1.5", "0")])).rejects.toThrow(/Tunisie/);
-    await expect(saveStock([entry("0", "-1")])).rejects.toThrow(/Italie/);
-    await expect(saveStock([entry("abc", "0")])).rejects.toThrow(/Tunisie/);
-    await expect(saveStock([entry("1000001", "0")])).rejects.toThrow(/Tunisie/);
+    await expect(saveStock([entry("1.5")])).rejects.toThrow(/entier positif/);
+    await expect(saveStock([entry("-1")])).rejects.toThrow(/entier positif/);
+    await expect(saveStock([entry("abc")])).rejects.toThrow(/entier positif/);
+    await expect(saveStock([entry("1000001")])).rejects.toThrow(/entier positif/);
     expect(h.from).not.toHaveBeenCalled();
   });
 
   it("rejects exponent and hex notation", async () => {
     setupUpsert();
-    await expect(saveStock([entry("1e3", "0")])).rejects.toThrow(/Tunisie/);
-    await expect(saveStock([entry("0x10", "0")])).rejects.toThrow(/Tunisie/);
+    await expect(saveStock([entry("1e3")])).rejects.toThrow(/entier positif/);
+    await expect(saveStock([entry("0x10")])).rejects.toThrow(/entier positif/);
   });
   it("accepts the upper bound (1,000,000)", async () => {
     setupUpsert();
-    await saveStock([entry("1000000", "0")]);
-    expect(upserted!.find((r) => r["market"] === "TN")!["quantity"]).toBe(1000000);
+    await saveStock([entry("1000000")]);
+    expect(upserted![0]!["quantity"]).toBe(1000000);
   });
 
   it("writes nothing if any entry is invalid", async () => {
     setupUpsert();
-    await expect(saveStock([entry("1", "1"), entry("x", "1", "v2")])).rejects.toThrow();
+    await expect(saveStock([entry("1"), entry("x", "v2")])).rejects.toThrow();
     expect(h.from).not.toHaveBeenCalled();
   });
 
   it("throws a rights error when fewer rows come back than were sent", async () => {
     setupUpsert(1);
-    await expect(saveStock([entry("1", "1")])).rejects.toThrow(/droits insuffisants/);
+    await expect(saveStock([entry("1"), entry("2", "v2")])).rejects.toThrow(/droits insuffisants/);
   });
 
   it("surfaces database errors", async () => {
     setupUpsert(undefined, { message: "db down" });
-    await expect(saveStock([entry("1", "1")])).rejects.toThrow("db down");
+    await expect(saveStock([entry("1")])).rejects.toThrow("db down");
   });
 });
 

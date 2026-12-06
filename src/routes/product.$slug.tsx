@@ -8,7 +8,6 @@ import { seo } from "@/lib/seo";
 import { ImagePlaceholder } from "@/components/store/bits";
 import { PriceTag } from "@/components/store/ProductCard";
 import { cn } from "@/lib/utils";
-import { MARKETS } from "@/data/config";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: async ({ params }) => {
@@ -19,7 +18,7 @@ export const Route = createFileRoute("/product/$slug")({
   head: ({ loaderData }) =>
     loaderData
       ? seo(loaderData.product.name.fr, loaderData.product.description.fr.slice(0, 150))
-      : { meta: [{ title: "Produit | ARTYFAM" }, { name: "robots", content: "noindex" }] },
+      : { meta: [{ title: "Produit | FAMELIO SHOP" }, { name: "robots", content: "noindex" }] },
   component: ProductPage,
 });
 
@@ -37,7 +36,7 @@ export function QtySelector({ value, onChange }: { value: number; onChange: (n: 
 
 function ProductPage() {
   const { product } = Route.useLoaderData();
-  const { t, lang, market, addToCart } = useStore();
+  const { t, lang, addToCart } = useStore();
   const firstColor = product.colors[0] ?? null;
   const [colorKey, setColorKey] = useState(firstColor?.key ?? "");
   const [size, setSize] = useState<string | null>(product.sizes.length === 1 ? (product.sizes[0] ?? null) : null);
@@ -47,13 +46,11 @@ function ProductPage() {
   const color = product.colors.find((c) => c.key === colorKey) ?? firstColor;
   const images = color?.images.length ? color.images : (product.images ?? []);
   const gallerySlots = images.length > 0 ? images.length : 4;
-  const marketStock = product.stock?.[MARKETS[market].currency] ?? product.availability;
-  const out = marketStock === "out";
-  const cur = MARKETS[market].currency;
+  const out = product.availability === "out";
   const variantOk = (colorKey: string | null, sz: string | null) => {
     const list = product.variantStock;
     if (!list || list.length === 0) return true;
-    return list.some((v) => (colorKey === null || v.colorKey === colorKey) && (sz === null || v.size === sz) && v[cur]);
+    return list.some((v) => (colorKey === null || v.colorKey === colorKey) && (sz === null || v.size === sz) && v.inStock);
   };
 
   const add = () => {

@@ -22,7 +22,7 @@ export const Route = createFileRoute("/admin/orders")({
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
 const field = "h-10 rounded-md border border-input bg-card px-3 text-sm";
 const btn = "inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50";
-const money = (n: number) => formatPrice(n, "TN", "fr");
+const money = (n: number) => formatPrice(n, "fr");
 const label = (s: string) => STATUSES.find((x) => x.value === s)?.label ?? s;
 
 function deleteBlockReason(o: Order): string | null {
@@ -122,7 +122,7 @@ function OrdersPage() {
               const block = deleteBlockReason(o);
               const locked = o.status === "returned";
               const wa = `https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent(
-                `Bonjour ${o.name}, c'est ARTYFAM au sujet de votre commande ${o.reference}.`)}`;
+                `Bonjour ${o.name}, c'est FAMELIO SHOP au sujet de votre commande ${o.reference}.`)}`;
               return (
                 <li key={o.key} className="rounded-lg border bg-card p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">

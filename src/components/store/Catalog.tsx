@@ -33,7 +33,7 @@ export function Pagination({ page, pages, onPage }: { page: number; pages: numbe
   );
 }
 
-function Filters({ query, set, lockCategory, categories, sizes, colors, onReset }: { categories: Category[]; sizes: string[]; colors: ColorOption[]; query: CatalogQuery; set: (p: Partial<CatalogQuery>) => void; lockCategory?: boolean | undefined; onReset: () => void }) {
+function Filters({ query, set, lockCategory, categories, sizes, colors, onReset, showOrigin }: { categories: Category[]; sizes: string[]; colors: ColorOption[]; query: CatalogQuery; set: (p: Partial<CatalogQuery>) => void; lockCategory?: boolean | undefined; onReset: () => void; showOrigin: boolean }) {
   const { t, lang } = useStore();
   return (
     <div className="space-y-6">
@@ -45,6 +45,19 @@ function Filters({ query, set, lockCategory, categories, sizes, colors, onReset 
             {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name[lang]}</option>)}
           </select>
         </div>
+      )}
+      {showOrigin && (
+        <fieldset>
+          <legend className="eyebrow mb-2">{t.origin.title}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {([undefined, "tunisia", "italy"] as const).map((o) => (
+              <button key={o ?? "all"} type="button" aria-pressed={query.origin === o} onClick={() => set({ origin: o })}
+                className={cn("h-8 rounded-md border px-2.5 text-xs", query.origin === o ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent")}>
+                {o ? t.origin[o] : t.origin.all}
+              </button>
+            ))}
+          </div>
+        </fieldset>
       )}
       <fieldset>
         <legend className="eyebrow mb-2">{t.filters.price}</legend>
@@ -86,13 +99,14 @@ function Filters({ query, set, lockCategory, categories, sizes, colors, onReset 
 
 /** Reusable catalog: filters + sorting + paginated grid, driven by URL search params. */
 export function Catalog({ query, lockCategory, hideSearch, products, categories = mockCategories }: { query: CatalogQuery; lockCategory?: boolean; hideSearch?: boolean; products?: Product[]; categories?: Category[] }) {
-  const { t, market } = useStore();
+  const { t } = useStore();
   const navigate = useNavigate();
   const [showFilters, setShowFilters] = useState(false);
   const source = products ?? mockProducts;
+  const showOrigin = source.some((p) => p.origin !== undefined);
   const sizes = Array.from(new Set(source.flatMap((p) => p.sizes)));
   const colors = Array.from(new Map(source.flatMap((p) => p.colors).map((c) => [c.key, { key: c.key, hex: c.hex, name: c.name }] as const)).values());
-  const result = queryCatalog(query, market, source);
+  const result = queryCatalog(query, source);
   const set = (patch: Partial<CatalogQuery>, keepPage = false) =>
     navigate({ to: ".", search: (prev: Record<string, unknown>) => ({ ...prev, ...patch, page: keepPage ? patch.page : undefined }), replace: true, resetScroll: false });
   const reset = () => navigate({ to: ".", search: () => (lockCategory || hideSearch ? { q: hideSearch ? query.q : undefined } : {}), replace: true });
@@ -102,7 +116,7 @@ export function Catalog({ query, lockCategory, hideSearch, products, categories 
       <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
         <aside aria-label={t.filters.title} className={cn("lg:block", showFilters ? "block rounded-lg border bg-card p-4 lg:border-0 lg:bg-transparent lg:p-0" : "hidden")}>
           <h2 className="mb-5 hidden font-sans text-sm font-semibold lg:block">{t.filters.title}</h2>
-          <Filters query={query} set={set} lockCategory={lockCategory} categories={categories} sizes={sizes} colors={colors} onReset={reset} />
+          <Filters query={query} set={set} lockCategory={lockCategory} categories={categories} sizes={sizes} colors={colors} onReset={reset} showOrigin={showOrigin} />
         </aside>
         <div>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

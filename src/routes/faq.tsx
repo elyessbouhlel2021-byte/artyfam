@@ -4,7 +4,7 @@ import { useStore } from "@/lib/store";
 import { PageHeader } from "@/components/store/bits";
 
 export const Route = createFileRoute("/faq")({
-  head: () => seo("FAQ", "Questions fréquentes sur la livraison, le paiement et les retours ARTYFAM."),
+  head: () => seo("FAQ", "Questions fréquentes sur la livraison, le paiement et les retours FAMELIO SHOP."),
   component: Faq,
 });
 

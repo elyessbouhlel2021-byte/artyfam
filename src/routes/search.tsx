@@ -7,7 +7,7 @@ import { Catalog } from "@/components/store/Catalog";
 
 export const Route = createFileRoute("/search")({
   validateSearch: parseCatalogSearch,
-  head: () => seo("Recherche", "Recherchez parmi les produits ARTYFAM."),
+  head: () => seo("Recherche", "Recherchez parmi les produits FAMELIO SHOP."),
   component: SearchPage,
 });
 

@@ -8,14 +8,14 @@ import { OrderSummary, useCartLines } from "@/components/store/OrderSummary";
 import { QtySelector } from "./product.$slug";
 
 export const Route = createFileRoute("/cart")({
-  head: () => seo("Panier", "Votre panier ARTYFAM."),
+  head: () => seo("Panier", "Votre panier FAMELIO SHOP."),
   component: CartPage,
 });
 
 function CartPage() {
-  const { t, lang, market, setQty, removeLine, hydrated } = useStore();
+  const { t, lang, setQty, removeLine, hydrated } = useStore();
   const { lines, ready } = useCartLines();
-  const f = (n: number) => formatPrice(n, market, lang);
+  const f = (n: number) => formatPrice(n, lang);
 
   return (
     <>

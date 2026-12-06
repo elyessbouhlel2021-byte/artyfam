@@ -239,8 +239,8 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
 
               {tab === "prices" && (
                 <>
-                  {productId ? <PricesPanel productId={productId} /> : (<><Upcoming title="Prix indépendants par marché : prochain jalon">
-                    Tunisie (TND) et Italie (EUR) auront chacune leur prix, leur promotion (dates, libellés FR/IT/AR) et leur stock. Les champs ci-dessous sont les champs historiques, conservés pour ne pas casser la boutique actuelle.
+                  {productId ? <PricesPanel productId={productId} /> : (<><Upcoming title="Prix en dinars tunisiens (TND)">
+                    Un seul prix en TND pour toute la boutique. Après l'enregistrement du produit, l'onglet Prix permet de définir la promotion (dates et libellés FR/IT/AR).
                   </Upcoming>
                   <fieldset className="space-y-3 rounded-lg border bg-card p-4">
                     <legend className="px-1 text-sm font-semibold">Prix provisoire</legend>
@@ -253,13 +253,6 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                         <label htmlFor={`${uid}-orig`} className={labelCls}>Prix barré (optionnel)</label>
                         <input id={`${uid}-orig`} inputMode="decimal" className={inputCls} value={values.originalPrice} onChange={(e) => set("originalPrice", e.target.value)} />
                       </div>
-                    </div>
-                    <div>
-                      <label htmlFor={`${uid}-market`} className={labelCls}>Marché</label>
-                      <select id={`${uid}-market`} className={inputCls} value={values.market} onChange={(e) => set("market", e.target.value as "TN" | "IT")}>
-                        <option value="TN">Tunisie (TND)</option>
-                        <option value="IT">Italie (EUR)</option>
-                      </select>
                     </div>
                   </fieldset></>)}
                 </>

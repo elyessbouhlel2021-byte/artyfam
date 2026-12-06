@@ -1,5 +1,5 @@
 export function seo(title: string, description: string) {
-  const full = `${title} | ARTYFAM`;
+  const full = `${title} | FAMELIO SHOP`;
   return {
     meta: [
       { title: full },

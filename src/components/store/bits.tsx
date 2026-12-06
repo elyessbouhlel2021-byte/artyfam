@@ -1,20 +1,20 @@
 import { Moon, Sun, ImageIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useStore } from "@/lib/store";
-import { LOGO_URL, MARKETS, type MarketCode } from "@/data/config";
+import { LOGO_URL } from "@/data/config";
 import type { Lang } from "@/data/catalog";
 import { cn } from "@/lib/utils";
 
 export function Logo({ size = "sm" }: { size?: "sm" | "lg" }) {
   const { t } = useStore();
   if (LOGO_URL) {
-    return <img src={LOGO_URL} alt="ARTYFAM" className={cn("w-auto object-contain", size === "lg" ? "h-28 md:h-40" : "h-8 md:h-9")} />;
+    return <img src={LOGO_URL} alt="FAMELIO SHOP" className={cn("w-auto object-contain", size === "lg" ? "h-28 md:h-40" : "h-8 md:h-9")} />;
   }
   // Placeholder wordmark until the official logo file is added (see src/data/config.ts).
   return (
     <span className="inline-flex flex-col items-center leading-none" title={t.common.logoPlaceholder} dir="ltr">
       <span className={cn("font-display font-semibold tracking-[0.18em]", size === "lg" ? "text-5xl md:text-7xl" : "text-xl md:text-2xl")}>
-        ARTYFAM
+        FAMELIO
       </span>
       {size === "lg" && <span className="mt-3 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">{t.common.logoPlaceholder}</span>}
     </span>
@@ -45,17 +45,6 @@ export function LanguageSelector({ className }: { className?: string }) {
       <option value="fr">FR</option>
       <option value="it">IT</option>
       <option value="ar">عربي</option>
-    </select>
-  );
-}
-
-export function MarketSelector({ className }: { className?: string }) {
-  const { market, setMarket, t } = useStore();
-  return (
-    <select aria-label={t.common.market} value={market} onChange={(e) => setMarket(e.target.value as MarketCode)} className={cn(selectCls, className)}>
-      {(Object.keys(MARKETS) as MarketCode[]).map((m) => (
-        <option key={m} value={m}>{t.market[m]} · {MARKETS[m].currency}</option>
-      ))}
     </select>
   );
 }

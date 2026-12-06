@@ -1,4 +1,4 @@
-# ARTYFAM Roadmap
+# FAMELIO SHOP Roadmap
 
 ## Prompt 3 — Frontend polish (current scope: frontend only, no backend wiring)
 

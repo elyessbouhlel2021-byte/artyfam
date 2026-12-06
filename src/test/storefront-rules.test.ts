@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { banners, products } from "@/data/catalog";
-import { MARKETS, PAGE_SIZE, WHATSAPP_NUMBER } from "@/data/config";
-import { cartTotals, queryCatalog, unitPrice } from "@/lib/shop";
+import { banners, products, type Product } from "@/data/catalog";
+import { PAGE_SIZE, STORE, WHATSAPP_NUMBER } from "@/data/config";
+import { cartTotals, formatPrice, queryCatalog, unitPrice } from "@/lib/shop";
 
 describe("storefront rules", () => {
   it("shows exactly 12 products per catalog page", () => {
     expect(PAGE_SIZE).toBe(12);
-    const page1 = queryCatalog({ page: 1 }, "TN", products);
+    const page1 = queryCatalog({ page: 1 }, products);
     expect(page1.items.length).toBeLessThanOrEqual(12);
     if (page1.pages > 1) expect(page1.items.length).toBe(12);
   });
 
   it("clamps out-of-range page numbers instead of showing an empty grid", () => {
-    const result = queryCatalog({ page: 999 }, "TN", products);
+    const result = queryCatalog({ page: 999 }, products);
     expect(result.page).toBe(result.pages);
     expect(result.items.length).toBeGreaterThan(0);
   });
@@ -33,18 +33,15 @@ describe("storefront rules", () => {
     }
   });
 
-  it("applies free delivery at the market threshold (TN 250, IT 90)", () => {
-    expect(cartTotals(249, "TN").delivery).toBe(MARKETS.TN.deliveryFee);
-    expect(cartTotals(250, "TN").delivery).toBe(0);
-    expect(cartTotals(89, "IT").delivery).toBe(MARKETS.IT.deliveryFee);
-    expect(cartTotals(90, "IT").delivery).toBe(0);
+  it("applies free delivery at the Tunisian threshold (250 TND)", () => {
+    expect(cartTotals(249).delivery).toBe(STORE.deliveryFee);
+    expect(cartTotals(250).delivery).toBe(0);
   });
 
   it("uses the sale price as the unit price when a promotion is active", () => {
     const onSale = products.find((p) => p.salePrice);
     expect(onSale).toBeDefined();
-    expect(unitPrice(onSale!, "TN")).toBe(onSale!.salePrice!.TND);
-    expect(unitPrice(onSale!, "IT")).toBe(onSale!.salePrice!.EUR);
+    expect(unitPrice(onSale!)).toBe(onSale!.salePrice);
   });
 
   it("represents multiple variants of the same product as distinct cart lines", () => {
@@ -53,5 +50,43 @@ describe("storefront rules", () => {
     const b = id("robe-fluide-2", "sable", "M");
     const c = id("robe-fluide-2", "noir", "L");
     expect(new Set([a, b, c]).size).toBe(3);
+  });
+});
+
+describe("single store: Tunisia only, TND only, origin as a product attribute", () => {
+  const sample: Product[] = products.slice(0, 6).map((p, i) => ({
+    ...p,
+    origin: (i % 3 === 0 ? "tunisia" : i % 3 === 1 ? "italy" : undefined) as Product["origin"],
+  }));
+  const slugs = (list: Product[]) => list.map((p) => p.slug).sort();
+
+  it("filters by origin Tunisia or Italy and shows every product under All", () => {
+    const tn = queryCatalog({ origin: "tunisia" }, sample).items;
+    const it = queryCatalog({ origin: "italy" }, sample).items;
+    expect(slugs(tn)).toEqual(slugs(sample.filter((p) => p.origin === "tunisia")));
+    expect(slugs(it)).toEqual(slugs(sample.filter((p) => p.origin === "italy")));
+    expect(tn.every((p) => p.origin === "tunisia")).toBe(true);
+    expect(it.every((p) => p.origin === "italy")).toBe(true);
+    expect(queryCatalog({}, sample).total).toBe(sample.length);
+  });
+
+  it("never changes prices or availability when filtering by origin", () => {
+    const all = queryCatalog({}, sample).items;
+    for (const o of ["tunisia", "italy"] as const) {
+      for (const p of queryCatalog({ origin: o }, sample).items) {
+        const same = all.find((x) => x.slug === p.slug)!;
+        expect(unitPrice(p)).toBe(unitPrice(same));
+        expect(p.availability).toBe(same.availability);
+      }
+    }
+  });
+
+  it("uses one TND price per product and no EUR anywhere", () => {
+    expect(STORE.currency).toBe("TND");
+    for (const p of products) {
+      expect(typeof p.price).toBe("number");
+      expect(JSON.stringify(p)).not.toContain("EUR");
+    }
+    expect(formatPrice(10, "fr")).not.toMatch(/EUR/);
   });
 });

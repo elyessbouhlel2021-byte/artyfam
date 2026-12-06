@@ -1,41 +1,29 @@
-// Mock storefront configuration. Replace with backend settings later.
-export type MarketCode = "TN" | "IT";
-export type Currency = "TND" | "EUR";
+// Single-store configuration: FAMELIO SHOP sells only in Tunisia, in TND.
+export type Currency = "TND";
 
-export interface MarketConfig {
-  code: MarketCode;
+export interface StoreConfig {
+  /** Fixed code expected by the existing server-side order function. */
+  marketCode: "TN";
   currency: Currency;
   deliveryFee: number;
   freeDeliveryThreshold: number | null;
   regions: string[];
 }
 
-export const MARKETS: Record<MarketCode, MarketConfig> = {
-  TN: {
-    code: "TN",
-    currency: "TND",
-    deliveryFee: 8,
-    freeDeliveryThreshold: 250,
-    regions: [
-      "Tunis", "Ariana", "Ben Arous", "Manouba", "Nabeul", "Bizerte", "Sousse",
-      "Monastir", "Mahdia", "Sfax", "Kairouan", "Gabès", "Médenine", "Gafsa", "Béja", "Jendouba",
-    ],
-  },
-  IT: {
-    code: "IT",
-    currency: "EUR",
-    deliveryFee: 6.9,
-    freeDeliveryThreshold: 90,
-    regions: [
-      "Milano", "Roma", "Torino", "Napoli", "Firenze", "Bologna", "Venezia", "Genova",
-      "Palermo", "Bari", "Verona", "Brescia",
-    ],
-  },
+export const STORE: StoreConfig = {
+  marketCode: "TN",
+  currency: "TND",
+  deliveryFee: 8,
+  freeDeliveryThreshold: 250,
+  regions: [
+    "Tunis", "Ariana", "Ben Arous", "Manouba", "Nabeul", "Bizerte", "Sousse",
+    "Monastir", "Mahdia", "Sfax", "Kairouan", "Gab\u00e8s", "M\u00e9denine", "Gafsa", "B\u00e9ja", "Jendouba",
+  ],
 };
 
 /**
- * Official logo. Place the original ARTYFAM logo file at
- * public/brand/artyfam-logo.png and set this to "/brand/artyfam-logo.png".
+ * Official logo. Place the original FAMELIO logo file at
+ * public/brand/famelio-logo.png and set this to "/brand/famelio-logo.png".
  * While null, a neutral text wordmark is shown instead.
  */
 export const LOGO_URL: string | null = null;

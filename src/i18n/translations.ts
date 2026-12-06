@@ -7,13 +7,12 @@ const fr = {
     inStock: "Disponible", lowStock: "Bientôt épuisé", outOfStock: "Indisponible", previous: "Précédent", next: "Suivant",
     page: "Page", products: "produits", results: "résultats", logoPlaceholder: "Logo officiel à ajouter",
   },
-  market: {
-    chooseTitle: "Choisissez votre marché", chooseText: "Les prix et la livraison s'adaptent à votre pays. Vous pourrez changer ce choix à tout moment.",
-    TN: "Tunisie", IT: "Italie", confirm: "Continuer",
+  origin: {
+    title: "Origine", all: "Tous", tunisia: "Tunisie", italy: "Italie",
   },
   home: {
-    heroEyebrow: "Maison ARTYFAM", heroTitle: "L'essentiel, choisi avec exigence.",
-    heroText: "Vêtements, chaussures, sacs et objets du quotidien — sélectionnés pour la Tunisie et l'Italie.",
+    heroEyebrow: "Maison FAMELIO SHOP", heroTitle: "L'essentiel, choisi avec exigence.",
+    heroText: "Vêtements, chaussures, sacs et objets du quotidien — sélectionnés pour la Tunisie.",
     categories: "Nos catégories", newArrivals: "Nouveautés", featured: "Sélection", popular: "Catégories populaires", all: "Tous les produits",
   },
   filters: {
@@ -50,7 +49,7 @@ const fr = {
     back: "Retour à la boutique",
   },
   footer: {
-    tagline: "Une sélection soignée pour la Tunisie et l'Italie.", help: "Aide", policies: "Informations", follow: "Suivez-nous",
+    tagline: "Une sélection soignée pour la Tunisie.", help: "Aide", policies: "Informations", follow: "Suivez-nous",
     shipping: "Livraison", returns: "Retours", privacy: "Confidentialité", terms: "Conditions générales", rights: "Tous droits réservés.",
     contactPending: "Coordonnées à configurer", socialPending: "Réseaux sociaux à venir",
   },
@@ -63,10 +62,10 @@ const fr = {
       ["Quels sont les délais de livraison ?", "Les délais dépendent de votre région. Ils seront précisés lors de la confirmation de commande."],
       ["Comment payer ma commande ?", "Le paiement s'effectue en espèces à la livraison."],
       ["Puis-je retourner un article ?", "Oui, consultez notre page Retours pour les conditions."],
-      ["Livrez-vous en Italie ?", "Oui, ARTYFAM sert la Tunisie et l'Italie avec des prix adaptés à chaque marché."],
+      ["Livrez-vous en Italie ?", "Non, FAMELIO SHOP livre uniquement en Tunisie. Certains produits viennent d'Italie mais sont vendus en dinars tunisiens (TND)."],
     ] as [string, string][],
     shippingTitle: "Livraison", returnsTitle: "Retours & échanges", privacyTitle: "Politique de confidentialité", termsTitle: "Conditions générales de vente",
-    policyPlaceholder: "Contenu provisoire. Le texte officiel de cette page sera fourni et publié par ARTYFAM.",
+    policyPlaceholder: "Contenu provisoire. Le texte officiel de cette page sera fourni et publié par FAMELIO SHOP.",
   },
   notFound: { title: "Page introuvable", text: "La page demandée n'existe pas.", home: "Retour à l'accueil" },
 };
@@ -82,13 +81,12 @@ const it: Dict = {
     inStock: "Disponibile", lowStock: "Quasi esaurito", outOfStock: "Non disponibile", previous: "Precedente", next: "Successiva",
     page: "Pagina", products: "prodotti", results: "risultati", logoPlaceholder: "Logo ufficiale da aggiungere",
   },
-  market: {
-    chooseTitle: "Scegli il tuo mercato", chooseText: "Prezzi e spedizione si adattano al tuo paese. Potrai cambiare questa scelta in qualsiasi momento.",
-    TN: "Tunisia", IT: "Italia", confirm: "Continua",
+  origin: {
+    title: "Origine", all: "Tutti", tunisia: "Tunisia", italy: "Italia",
   },
   home: {
-    heroEyebrow: "Maison ARTYFAM", heroTitle: "L'essenziale, scelto con cura.",
-    heroText: "Abbigliamento, scarpe, borse e oggetti quotidiani — selezionati per la Tunisia e l'Italia.",
+    heroEyebrow: "Maison FAMELIO SHOP", heroTitle: "L'essenziale, scelto con cura.",
+    heroText: "Abbigliamento, scarpe, borse e oggetti quotidiani — selezionati per la Tunisia.",
     categories: "Le nostre categorie", newArrivals: "Nuovi arrivi", featured: "Selezione", popular: "Categorie popolari", all: "Tutti i prodotti",
   },
   filters: {
@@ -125,7 +123,7 @@ const it: Dict = {
     back: "Torna al negozio",
   },
   footer: {
-    tagline: "Una selezione curata per la Tunisia e l'Italia.", help: "Assistenza", policies: "Informazioni", follow: "Seguici",
+    tagline: "Una selezione curata per la Tunisia.", help: "Assistenza", policies: "Informazioni", follow: "Seguici",
     shipping: "Spedizione", returns: "Resi", privacy: "Privacy", terms: "Termini e condizioni", rights: "Tutti i diritti riservati.",
     contactPending: "Contatti da configurare", socialPending: "Social in arrivo",
   },
@@ -138,10 +136,10 @@ const it: Dict = {
       ["Quali sono i tempi di consegna?", "I tempi dipendono dalla tua zona e saranno indicati alla conferma dell'ordine."],
       ["Come posso pagare?", "Il pagamento avviene in contanti alla consegna."],
       ["Posso restituire un articolo?", "Sì, consulta la pagina Resi per le condizioni."],
-      ["Spedite in Tunisia?", "Sì, ARTYFAM serve Tunisia e Italia con prezzi adattati a ciascun mercato."],
+      ["Spedite in Tunisia?", "Sì, FAMELIO SHOP consegna in tutta la Tunisia. Alcuni prodotti provengono dall'Italia e sono venduti in dinari tunisini (TND)."],
     ],
     shippingTitle: "Spedizione", returnsTitle: "Resi e cambi", privacyTitle: "Informativa sulla privacy", termsTitle: "Condizioni generali di vendita",
-    policyPlaceholder: "Contenuto provvisorio. Il testo ufficiale di questa pagina sarà fornito e pubblicato da ARTYFAM.",
+    policyPlaceholder: "Contenuto provvisorio. Il testo ufficiale di questa pagina sarà fornito e pubblicato da FAMELIO SHOP.",
   },
   notFound: { title: "Pagina non trovata", text: "La pagina richiesta non esiste.", home: "Torna alla home" },
 };
@@ -155,13 +153,12 @@ const ar: Dict = {
     inStock: "متوفر", lowStock: "كمية محدودة", outOfStock: "غير متوفر", previous: "السابق", next: "التالي",
     page: "صفحة", products: "منتجات", results: "نتائج", logoPlaceholder: "يُضاف الشعار الرسمي",
   },
-  market: {
-    chooseTitle: "اختر سوقك", chooseText: "تتكيف الأسعار والتوصيل مع بلدك. يمكنك تغيير هذا الاختيار في أي وقت.",
-    TN: "تونس", IT: "إيطاليا", confirm: "متابعة",
+  origin: {
+    title: "المنشأ", all: "الكل", tunisia: "تونس", italy: "إيطاليا",
   },
   home: {
-    heroEyebrow: "دار ARTYFAM", heroTitle: "الأساسيات، مختارة بعناية.",
-    heroText: "ملابس وأحذية وحقائب وأغراض يومية — مختارة لتونس وإيطاليا.",
+    heroEyebrow: "دار FAMELIO SHOP", heroTitle: "الأساسيات، مختارة بعناية.",
+    heroText: "ملابس وأحذية وحقائب وأغراض يومية — مختارة لتونس.",
     categories: "فئاتنا", newArrivals: "وصل حديثاً", featured: "مختارات", popular: "الفئات الأكثر رواجاً", all: "جميع المنتجات",
   },
   filters: {
@@ -198,7 +195,7 @@ const ar: Dict = {
     back: "العودة إلى المتجر",
   },
   footer: {
-    tagline: "تشكيلة مختارة بعناية لتونس وإيطاليا.", help: "المساعدة", policies: "معلومات", follow: "تابعنا",
+    tagline: "تشكيلة مختارة بعناية لتونس.", help: "المساعدة", policies: "معلومات", follow: "تابعنا",
     shipping: "التوصيل", returns: "الإرجاع", privacy: "الخصوصية", terms: "الشروط والأحكام", rights: "جميع الحقوق محفوظة.",
     contactPending: "معلومات الاتصال قيد الإعداد", socialPending: "الشبكات الاجتماعية قريباً",
   },
@@ -211,10 +208,10 @@ const ar: Dict = {
       ["ما هي مدة التوصيل؟", "تختلف المدة حسب منطقتك وسيتم تحديدها عند تأكيد الطلب."],
       ["كيف أدفع ثمن طلبي؟", "يتم الدفع نقداً عند الاستلام."],
       ["هل يمكنني إرجاع منتج؟", "نعم، راجع صفحة الإرجاع لمعرفة الشروط."],
-      ["هل توصلون إلى إيطاليا؟", "نعم، تخدم ARTYFAM تونس وإيطاليا بأسعار مكيفة لكل سوق."],
+      ["هل توصلون إلى إيطاليا؟", "لا، تقوم FAMELIO SHOP بالتوصيل داخل تونس فقط. بعض المنتجات من أصل إيطالي وتُباع بالدينار التونسي (TND)."],
     ],
     shippingTitle: "التوصيل", returnsTitle: "الإرجاع والاستبدال", privacyTitle: "سياسة الخصوصية", termsTitle: "الشروط العامة للبيع",
-    policyPlaceholder: "محتوى مؤقت. سيتم توفير النص الرسمي لهذه الصفحة ونشره من قبل ARTYFAM.",
+    policyPlaceholder: "محتوى مؤقت. سيتم توفير النص الرسمي لهذه الصفحة ونشره من قبل FAMELIO SHOP.",
   },
   notFound: { title: "الصفحة غير موجودة", text: "الصفحة المطلوبة غير موجودة.", home: "العودة إلى الرئيسية" },
 };

@@ -25,8 +25,8 @@ function StockPage() {
   }, []);
 
   const low = (n: number) => n <= threshold;
-  const shown = rows.filter((r) => !lowOnly || low(r.TN) || low(r.IT));
-  const lowCount = rows.filter((r) => low(r.TN) || low(r.IT)).length;
+  const shown = rows.filter((r) => !lowOnly || low(r.quantity));
+  const lowCount = rows.filter((r) => low(r.quantity)).length;
   const cell = (n: number) => (n === 0 ? "font-semibold text-destructive" : low(n) ? "font-semibold text-promo" : "");
 
   return (
@@ -62,8 +62,7 @@ function StockPage() {
                 <tr>
                   <th className="px-4 py-3">Produit</th>
                   <th className="px-4 py-3">Variante</th>
-                  <th className="px-4 py-3">Tunisie</th>
-                  <th className="px-4 py-3">Italie</th>
+                  <th className="px-4 py-3">Quantité</th>
                   <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -75,8 +74,7 @@ function StockPage() {
                       {r.label}
                       {!r.active && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">Inactive</span>}
                     </td>
-                    <td className={"px-4 py-3 " + cell(r.TN)}>{r.TN}</td>
-                    <td className={"px-4 py-3 " + cell(r.IT)}>{r.IT}</td>
+                    <td className={"px-4 py-3 " + cell(r.quantity)}>{r.quantity}</td>
                     <td className="px-4 py-3">
                       <Link to="/admin/products/$productId" params={{ productId: r.productId }} className="text-xs underline underline-offset-4">Modifier</Link>
                     </td>

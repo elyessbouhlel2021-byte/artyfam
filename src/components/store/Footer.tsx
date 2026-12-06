@@ -48,7 +48,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-current/10">
-        <div className="container-page py-5 text-xs opacity-60">© 2026 ARTYFAM. {t.footer.rights}</div>
+        <div className="container-page py-5 text-xs opacity-60">© 2026 FAMELIO SHOP. {t.footer.rights}</div>
       </div>
     </footer>
   );

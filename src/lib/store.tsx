@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { translations, type Dict } from "@/i18n/translations";
 import type { Lang } from "@/data/catalog";
-import { MARKETS, type MarketCode } from "@/data/config";
 
 export interface CartLine {
   id: string; // slug|color|size
@@ -16,9 +15,6 @@ interface Store {
   setLang: (l: Lang) => void;
   t: Dict;
   dir: "ltr" | "rtl";
-  market: MarketCode;
-  marketChosen: boolean;
-  setMarket: (m: MarketCode) => void;
   theme: "light" | "dark";
   toggleTheme: () => void;
   cart: CartLine[];
@@ -30,12 +26,10 @@ interface Store {
 }
 
 const Ctx = createContext<Store | null>(null);
-const K = { lang: "artyfam.lang", market: "artyfam.market", theme: "artyfam.theme", cart: "artyfam.cart" };
+const K = { lang: "artyfam.lang", theme: "artyfam.theme", cart: "artyfam.cart" };
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("fr");
-  const [market, setMarketState] = useState<MarketCode>("TN");
-  const [marketChosen, setMarketChosen] = useState(true);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -43,9 +37,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const l = localStorage.getItem(K.lang) as Lang | null;
     if (l && l in translations) setLangState(l);
-    const m = localStorage.getItem(K.market) as MarketCode | null;
-    if (m && m in MARKETS) setMarketState(m);
-    else setMarketChosen(false);
     const th = localStorage.getItem(K.theme);
     if (th === "dark" || th === "light") setTheme(th);
     try {
@@ -70,9 +61,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [cart, hydrated]);
 
   const setLang = useCallback((l: Lang) => { setLangState(l); localStorage.setItem(K.lang, l); }, []);
-  const setMarket = useCallback((m: MarketCode) => {
-    setMarketState(m); setMarketChosen(true); localStorage.setItem(K.market, m);
-  }, []);
   const toggleTheme = useCallback(() => setTheme((p) => {
     const n = p === "dark" ? "light" : "dark"; localStorage.setItem(K.theme, n); return n;
   }), []);
@@ -91,9 +79,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(() => ({
     lang, setLang, t: translations[lang], dir: lang === "ar" ? "rtl" : "ltr",
-    market, marketChosen, setMarket, theme, toggleTheme,
+    theme, toggleTheme,
     cart, addToCart, setQty, removeLine, cartCount: cart.reduce((s, l) => s + l.qty, 0), hydrated,
-  }), [lang, setLang, market, marketChosen, setMarket, theme, toggleTheme, cart, addToCart, setQty, removeLine, hydrated]);
+  }), [lang, setLang, theme, toggleTheme, cart, addToCart, setQty, removeLine, hydrated]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

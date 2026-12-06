@@ -1,4 +1,4 @@
-﻿# ARTYFAM
+﻿# FAMELIO SHOP
 
 Boutique en ligne pour la Tunisie et l'Italie — React 19, Vite 8 and
 [TanStack Start](https://tanstack.com/start) (file-based routing, SSR,

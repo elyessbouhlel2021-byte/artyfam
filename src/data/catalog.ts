@@ -20,13 +20,16 @@ export interface ColorVariant {
 
 export type Availability = "in_stock" | "low" | "out";
 
+/** Where a product comes from. Not a sales market: every product is sold in Tunisia, in TND. */
+export type Origin = "tunisia" | "italy";
+
 export interface Product {
   slug: string;
   name: L10n;
   description: L10n;
   category: string;
-  price: { TND: number; EUR: number };
-  salePrice?: { TND: number; EUR: number } | undefined;
+  price: number;
+  salePrice?: number | undefined;
   promoLabel?: L10n | undefined;
   colors: ColorVariant[];
   sizes: string[];
@@ -34,9 +37,9 @@ export interface Product {
   createdAt: string;
   featured?: boolean | undefined;
   images?: string[] | undefined;
-  stock?: { TND: Availability; EUR: Availability } | undefined;
-  markets?: ("TND" | "EUR")[] | undefined;
-  variantStock?: { colorKey: string | null; size: string | null; TND: boolean; EUR: boolean }[] | undefined;
+  soldInTunisia?: boolean | undefined;
+  origin?: Origin | undefined;
+  variantStock?: { colorKey: string | null; size: string | null; inStock: boolean }[] | undefined;
 }
 
 export interface Banner {
@@ -121,7 +124,6 @@ const slugify = (s: string) =>
 function buildProducts(): Product[] {
   return BASE.map((b, i) => {
     const tnd = 45 + ((i * 37) % 260);
-    const eur = Math.round((tnd / 3.3) * 10) / 10 + 0.9;
     const onSale = i % 5 === 1;
     const colorCount = 2 + (i % 3);
     const colors = Array.from({ length: colorCount }, (_, k) => ({
@@ -139,8 +141,8 @@ function buildProducts(): Product[] {
         it: `${b.n.it} realizzato con cura, finiture accurate e linee senza tempo. Descrizione da sostituire con il testo reale del prodotto.`,
         ar: `${b.n.ar} مصمم بعناية بلمسات راقية وخطوط خالدة. وصف مؤقت يُستبدل بالنص الحقيقي للمنتج.`,
       },
-      price: { TND: tnd, EUR: eur },
-      salePrice: onSale ? { TND: Math.round(tnd * 0.8), EUR: Math.round(eur * 0.8 * 10) / 10 } : undefined,
+      price: tnd,
+      salePrice: onSale ? Math.round(tnd * 0.8) : undefined,
       promoLabel: onSale ? { fr: "-20%", it: "-20%", ar: "-20%" } : undefined,
       colors,
       sizes: SIZES[b.cat] ?? [],

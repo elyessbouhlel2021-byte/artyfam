@@ -19,7 +19,7 @@ import {
 } from "@/integrations/supabase/categories-admin";
 
 export const Route = createFileRoute("/admin/categories")({
-  head: () => ({ meta: [{ title: "Catégories | ARTYFAM Admin" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Catégories | FAMELIO SHOP Admin" }, { name: "robots", content: "noindex" }] }),
   component: AdminCategoriesPage,
 });
 

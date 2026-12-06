@@ -5,7 +5,7 @@ import { useStore } from "@/lib/store";
 import { PageHeader } from "@/components/store/bits";
 
 export const Route = createFileRoute("/contact")({
-  head: () => seo("Contact", "Contactez ARTYFAM pour toute question sur un produit ou une commande."),
+  head: () => seo("Contact", "Contactez FAMELIO SHOP pour toute question sur un produit ou une commande."),
   component: Contact,
 });
 

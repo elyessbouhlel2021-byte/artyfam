@@ -12,7 +12,7 @@ export const Route = createFileRoute("/shop")({
     const [products, categories] = await Promise.all([fetchPublishedProducts(), fetchCategories()]);
     return { products, categories };
   },
-  head: () => seo("Boutique", "Tous les produits ARTYFAM : filtrez par catégorie et prix."),
+  head: () => seo("Boutique", "Tous les produits FAMELIO SHOP : filtrez par catégorie et prix."),
   component: Shop,
 });
 
