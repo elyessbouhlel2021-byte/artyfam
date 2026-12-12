@@ -1,10 +1,14 @@
-// Browser-side category administration. Rights are enforced by the database
+﻿// Browser-side category administration. Rights are enforced by the database
 // (RLS + admin RPCs that check is_admin() via auth.uid()), never by this file.
 import { db, describeDbError } from "./admin-db";
 import { CATEGORY_COLUMNS, PRODUCT_IMAGES_BUCKET, type CategoryRow } from "./db-types";
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const EXT_BY_TYPE: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const EXT_BY_TYPE: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 
 export interface CategoryInput {
   nameFr: string;
@@ -82,7 +86,8 @@ export async function updateCategory(id: string, patch: CategoryPatch): Promise<
   if (!data || data.length === 0) throw new Error("Mise à jour refusée ou catégorie introuvable.");
 }
 
-export const setCategoryActive = (id: string, isActive: boolean) => updateCategory(id, { isActive });
+export const setCategoryActive = (id: string, isActive: boolean) =>
+  updateCategory(id, { isActive });
 
 export async function reorderCategories(ids: string[]): Promise<void> {
   const { error } = await db.rpc("admin_reorder_categories", { p_ids: ids });
@@ -108,8 +113,17 @@ async function sniffImageType(file: File): Promise<string | null> {
   const b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
-  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
-      b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "image/webp";
+  if (
+    b[0] === 0x52 &&
+    b[1] === 0x49 &&
+    b[2] === 0x46 &&
+    b[3] === 0x46 &&
+    b[8] === 0x57 &&
+    b[9] === 0x45 &&
+    b[10] === 0x42 &&
+    b[11] === 0x50
+  )
+    return "image/webp";
   return null;
 }
 
@@ -118,7 +132,7 @@ export async function uploadCategoryImage(categoryId: string, file: File): Promi
   const type = await sniffImageType(file);
   const ext = type ? EXT_BY_TYPE[type] : undefined;
   if (!type || !ext) throw new Error("Format non pris en charge (JPEG, PNG ou WebP uniquement).");
-  const path = `categories/${categoryId}/${crypto.randomUUID()}.${ext}`;
+  const path = `categories/${categoryId}/${[...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("")}.${ext}`;
   const { error } = await db.storage
     .from(PRODUCT_IMAGES_BUCKET)
     .upload(path, file, { contentType: type, cacheControl: "31536000", upsert: false });

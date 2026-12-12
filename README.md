@@ -32,10 +32,10 @@ bun run test     # vitest
 
 ## Builds
 
-| Command | Output | Target |
-| --- | --- | --- |
-| `bun run build` | `.output/` (Nitro server + client) | Lovable Cloud / Cloudflare Workers — the server runtime |
-| `bun run build:pages` | `.output/public/` | GitHub Pages — the static site |
+| Command               | Output                             | Target                                  |
+| --------------------- | ---------------------------------- | --------------------------------------- |
+| `bun run build`       | `.output/` (Nitro server + client) | Cloudflare Workers — the server runtime |
+| `bun run build:pages` | `.output/public/`                  | GitHub Pages — the static site          |
 
 Both builds compile the same application. They differ in what happens at
 request time:
@@ -71,6 +71,6 @@ fails closed (redirect to the login page) instead of exposing the dashboard.
 ### Required repository setting
 
 The Pages source must be **GitHub Actions**
-(*Settings → Pages → Build and deployment → Source*). While it points at the
+(_Settings → Pages → Build and deployment → Source_). While it points at the
 `main` branch, GitHub publishes the repository root and renders `README.md`
 as the website instead of the application.

@@ -9,6 +9,7 @@ import type { Availability, Category, ColorVariant, Product, L10n } from "@/data
 import { STORE } from "@/data/config";
 
 const sb = supabase as unknown as SupabaseClient;
+import { resolveImageUrl } from "@/lib/image-source";
 const BUCKET = "product-images";
 const PRODUCT_COLUMNS =
   "id, name_fr, name_it, name_ar, description_fr, description_it, description_ar, price, original_price, category_id, status, created_at";
@@ -61,7 +62,7 @@ function l10n(fr: string | null, it: string | null, ar: string | null): L10n {
   return { fr: fr ?? fallback, it: it ?? fallback, ar: ar ?? fallback };
 }
 
-const publicUrl = (path: string) => sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+const publicUrl = (path: string) => resolveImageUrl(path, (p) => sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl);
 
 export async function fetchCategories(): Promise<Category[]> {
   const { data, error } = await supabase

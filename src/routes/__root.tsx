@@ -1,4 +1,4 @@
-﻿import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -96,7 +96,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;500;600&family=Noto+Naskh+Arabic:wght@500;600&display=swap",
       },
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: `${import.meta.env.BASE_URL}AF.png?v=3`, type: "image/png" },,
+      {
+        rel: "icon",
+        href: `${import.meta.env.BASE_URL}famelio-light.ico?v=4`,
+        type: "image/x-icon",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        rel: "icon",
+        href: `${import.meta.env.BASE_URL}famelio-dark.ico?v=4`,
+        type: "image/x-icon",
+        media: "(prefers-color-scheme: dark)",
+      },
     ],
   }),
   shellComponent: RootShell,

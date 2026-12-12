@@ -8,9 +8,12 @@ import {
   setImageColor,
   setPrimaryImage,
   uploadImage,
+
+  uploadImageToDrive,
   type ProductImage,
 } from "@/integrations/supabase/product-images-admin";
 import { loadOptions } from "@/integrations/supabase/product-options-admin";
+import { compressImage } from "@/lib/compress-image";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
 const iconBtn =
@@ -20,6 +23,7 @@ export function ProductImages({ productId }: { productId?: string | undefined })
   const [images, setImages] = useState<ProductImage[]>([]);
   const [loading, setLoading] = useState(Boolean(productId));
   const [busy, setBusy] = useState(false);
+  
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [colors, setColors] = useState<{ id: string; name: string }[]>([]);
@@ -63,6 +67,8 @@ export function ProductImages({ productId }: { productId?: string | undefined })
     setBusy(false);
   };
 
+  
+
   const onPick = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
@@ -70,7 +76,16 @@ export function ProductImages({ productId }: { productId?: string | undefined })
     void run(async () => {
       const problems: string[] = [];
       for (const f of files) {
-        try { await uploadImage(productId, f); } catch (err) { problems.push(errMsg(err)); }
+        try {
+          await uploadImageToDrive(productId, f.size > 9 * 1024 * 1024 ? await compressImage(f) : f);
+        } catch (driveErr) {
+          try {
+            await uploadImage(productId, await compressImage(f));
+            problems.push(`${errMsg(driveErr)} L'image a \u00e9t\u00e9 enregistr\u00e9e dans Supabase \u00e0 la place.`);
+          } catch (err) {
+            problems.push(`${errMsg(driveErr)} | ${errMsg(err)}`);
+          }
+        }
       }
       if (problems.length) throw new Error(problems.join(" "));
     });
@@ -88,13 +103,15 @@ export function ProductImages({ productId }: { productId?: string | undefined })
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">JPEG, PNG ou WebP, 5 Mo maximum par image. La première image est la principale.</p>
+        <p className="text-sm text-muted-foreground">JPEG, PNG ou WebP. Les images sont enregistr&eacute;es sur Google Drive. La première image est la principale.</p>
         <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}
           className="inline-flex h-10 items-center gap-2 rounded-md border bg-card px-4 text-sm hover:bg-accent disabled:opacity-60">
           <Upload className="h-4 w-4" aria-hidden /> {busy ? "Traitement…" : "Ajouter des images"}
         </button>
         <input ref={inputRef} type="file" multiple accept={ALLOWED_TYPES.join(",")} className="sr-only" tabIndex={-1} onChange={onPick} />
       </div>
+
+      
 
       {error && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
 

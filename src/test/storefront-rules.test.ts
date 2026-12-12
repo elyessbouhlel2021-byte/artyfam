@@ -21,10 +21,9 @@ describe("storefront rules", () => {
     expect(banners.length).toBe(0);
   });
 
-  it("keeps the WhatsApp button disabled until a real number is configured", () => {
-    expect(WHATSAPP_NUMBER).toBeNull();
+  it("exposes the WhatsApp number in international format (216 + 8 digits)", () => {
+    expect(WHATSAPP_NUMBER).toMatch(/^216\d{8}$/);
   });
-
   it("never exposes exact inventory quantities, only availability labels", () => {
     for (const p of products) {
       expect(["in_stock", "low", "out"]).toContain(p.availability);

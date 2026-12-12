@@ -1,4 +1,4 @@
-// Post-build step for the GitHub Pages artifact.
+﻿// Post-build step for the GitHub Pages artifact.
 //
 // The Vite/Nitro build produces the client bundle in `.output/public`; this
 // script turns that directory into a publishable GitHub Pages site:
@@ -58,7 +58,10 @@ const SECRET_PATTERNS = [
     label: "assigned service-role key",
     re: /SUPABASE_SERVICE_ROLE_KEY\s*[=:]\s*["'][^"']{8,}["']/,
   },
-  { label: "assigned Lovable cron secret", re: /LOVABLE_CRON_SECRET\s*[=:]\s*["'][^"']{8,}["']/ },
+  {
+    label: "assigned cron secret",
+    re: /[A-Z0-9_]*CRON_SECRET(?:_PREVIOUS)?\s*[=:]\s*["'][^"']{8,}["']/,
+  },
 ];
 
 async function main() {
