@@ -24,7 +24,9 @@ function CartPage() {
         {hydrated && ready && lines.length === 0 ? (
           <div className="mx-auto max-w-lg rounded-xl border border-dashed px-6 py-16 text-center">
             <p className="font-display text-3xl">{t.cart.empty}</p>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.cart.emptyText}</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              {t.cart.emptyText}
+            </p>
             <Link
               to="/shop"
               className="mt-7 inline-flex h-12 items-center rounded-md bg-primary px-7 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"

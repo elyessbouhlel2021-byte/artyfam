@@ -43,7 +43,7 @@ Deno.serve(async () => {
 
   const { data: rows, error } = await db
     .from("notification_outbox")
-    .select("id, to_email, subject, body")
+    .select("id, to_email, subject, body, body_html")
     .is("sent_at", null)
     .not("to_email", "is", null)
     .order("created_at", { ascending: true })
@@ -69,7 +69,13 @@ Deno.serve(async () => {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: FROM, to, subject: r.subject, text: r.body }),
+      body: JSON.stringify({
+        from: FROM,
+        to,
+        subject: r.subject,
+        text: r.body,
+        ...(r.body_html ? { html: r.body_html } : {}),
+      }),
     });
     if (res.ok) {
       sent++;

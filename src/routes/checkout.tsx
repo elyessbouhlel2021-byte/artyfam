@@ -145,8 +145,9 @@ function Checkout() {
     value: v[k],
     "aria-invalid": !!errors[k],
     "aria-describedby": errors[k] ? `${k}-err` : undefined,
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-      setV((p) => ({ ...p, [k]: e.target.value })),
+    onChange: (
+      e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
+    ) => setV((p) => ({ ...p, [k]: e.target.value })),
     className: input(k),
   });
   const stepBadge =
@@ -156,11 +157,7 @@ function Checkout() {
     <>
       <PageHeader title={t.checkout.title} />
       <div className="container-page py-8 md:py-12">
-        <form
-          onSubmit={submit}
-          noValidate
-          className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-12"
-        >
+        <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-12">
           <div className="space-y-6">
             {Object.keys(errors).length > 0 && (
               <div
@@ -177,7 +174,9 @@ function Checkout() {
                 className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm"
               >
                 <p className="font-semibold text-destructive">{t.checkout.errorTitle}</p>
-                <p className="mt-1 text-muted-foreground">{errorDetail || t.checkout.errorText}</p>
+                <p className="mt-1 text-muted-foreground">
+                  {errorDetail || t.checkout.errorText}
+                </p>
               </div>
             )}
             <section className="rounded-xl border bg-card p-5 md:p-7">

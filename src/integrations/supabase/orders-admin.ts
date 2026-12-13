@@ -22,12 +22,17 @@ export interface OrderLine {
   qty: number;
   unitPrice: number;
   total: number;
+  status: string;
+  returnReceived: boolean | null;
+  returnDefective: boolean | null;
+  returnRestocked: boolean | null;
+  returnNote: string;
 }
 export interface Order {
   key: string;
   reference: string;
   createdAt: string;
-  status: string;
+  status: string; // valeur commune, ou "mixed" si les lignes n'ont pas toutes le même statut
   name: string;
   phone: string;
   governorate: string;
@@ -98,6 +103,11 @@ export async function listOrders(): Promise<Order[]> {
       qty,
       unitPrice: r.unit_price === null ? (qty > 0 ? total / qty : 0) : Number(r.unit_price),
       total,
+      status: r.status ?? "new",
+      returnReceived: r.return_received,
+      returnDefective: r.return_defective,
+      returnRestocked: r.return_restocked,
+      returnNote: r.return_note ?? "",
     };
     if (r.whatsapp_validated_at) validated.set(key, (validated.get(key) ?? 0) + 1);
     const ex = map.get(key);
@@ -129,7 +139,13 @@ export async function listOrders(): Promise<Order[]> {
     }
   }
   const out = Array.from(map.values());
-  for (const o of out) o.whatsappValidated = (validated.get(o.key) ?? 0) === o.lines.length;
+  for (const o of out) {
+    o.whatsappValidated = (validated.get(o.key) ?? 0) === o.lines.length;
+    // Une commande peut avoir des lignes à des statuts différents
+    // (ex: un seul article retourné). On le signale avec "mixed".
+    const distinctStatuses = new Set(o.lines.map((l) => l.status));
+    o.status = distinctStatuses.size === 1 ? o.lines[0].status : "mixed";
+  }
   return out;
 }
 
