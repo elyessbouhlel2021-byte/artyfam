@@ -20,43 +20,90 @@ function CartPage() {
   return (
     <>
       <PageHeader title={t.cart.title} />
-      <div className="container-page py-10">
+      <div className="container-page py-8 md:py-12">
         {hydrated && ready && lines.length === 0 ? (
-          <div className="rounded-lg border border-dashed px-6 py-16 text-center">
-            <p className="font-display text-2xl">{t.cart.empty}</p>
-            <p className="mt-2 text-sm text-muted-foreground">{t.cart.emptyText}</p>
-            <Link to="/shop" className="mt-6 inline-flex h-10 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground">{t.cart.continue}</Link>
+          <div className="mx-auto max-w-lg rounded-xl border border-dashed px-6 py-16 text-center">
+            <p className="font-display text-3xl">{t.cart.empty}</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.cart.emptyText}</p>
+            <Link
+              to="/shop"
+              className="mt-7 inline-flex h-12 items-center rounded-md bg-primary px-7 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              {t.cart.continue}
+            </Link>
           </div>
         ) : (
-          <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
-            <ul className="divide-y rounded-lg border bg-card">
+          <div className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-12">
+            <ul className="divide-y overflow-hidden rounded-xl border bg-card">
               {lines.map((l) => (
-                <li key={l.id} className="flex gap-4 p-4">
-                  <Link to="/product/$slug" params={{ slug: l.slug }} className="h-28 w-22 shrink-0 overflow-hidden rounded-md border sm:w-24">
-                    <ImagePlaceholder src={l.colorObj?.images[0] ?? l.product.images?.[0]} alt={l.product.name[lang]} tint={l.colorObj?.hex} label=" " />
+                <li key={l.id} className="flex gap-4 p-4 sm:p-5">
+                  <Link
+                    to="/product/$slug"
+                    params={{ slug: l.slug }}
+                    className="h-32 w-24 shrink-0 overflow-hidden rounded-lg border sm:h-36 sm:w-28"
+                  >
+                    <ImagePlaceholder
+                      src={l.colorObj?.images[0] ?? l.product.images?.[0]}
+                      alt={l.product.name[lang]}
+                      tint={l.colorObj?.hex}
+                      label=" "
+                    />
                   </Link>
-                  <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 sm:flex-row sm:items-start">
                     <div className="space-y-1 text-sm">
-                      <Link to="/product/$slug" params={{ slug: l.slug }} className="font-medium hover:underline">{l.product.name[lang]}</Link>
-                      <p className="text-muted-foreground">{t.product.color}: {l.colorObj?.name[lang] ?? l.color}</p>
-                      {l.size !== "-" && <p className="text-muted-foreground">{t.filters.size}: {l.size}</p>}
-                      <p className="text-muted-foreground">{t.cart.unitPrice}: {f(l.price)}</p>
+                      <Link
+                        to="/product/$slug"
+                        params={{ slug: l.slug }}
+                        className="text-base font-medium leading-snug hover:underline"
+                      >
+                        {l.product.name[lang]}
+                      </Link>
+                      <p className="text-muted-foreground">
+                        {t.product.color}: {l.colorObj?.name[lang] ?? l.color}
+                      </p>
+                      {l.size !== "-" && (
+                        <p className="text-muted-foreground">
+                          {t.filters.size}: {l.size}
+                        </p>
+                      )}
+                      <p className="text-muted-foreground">
+                        {t.cart.unitPrice}: {f(l.price)}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-3 sm:flex-col sm:items-end">
+                    <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
                       <QtySelector value={l.qty} onChange={(n) => setQty(l.id, n)} />
-                      <p className="text-sm font-semibold"><span className="sr-only">{t.cart.lineTotal}: </span>{f(l.total)}</p>
-                      <button onClick={() => removeLine(l.id)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive">
-                        <Trash2 className="h-3.5 w-3.5" />{t.cart.remove}
+                      <p className="text-base font-semibold">
+                        <span className="sr-only">{t.cart.lineTotal}: </span>
+                        {f(l.total)}
+                      </p>
+                      <button
+                        onClick={() => removeLine(l.id)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm text-muted-foreground transition hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        {t.cart.remove}
                       </button>
                     </div>
                   </div>
                 </li>
               ))}
             </ul>
-            <OrderSummary>
-              <Link to="/checkout" className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground">{t.cart.checkout}</Link>
-              <Link to="/shop" className="mt-3 block text-center text-sm underline underline-offset-4">{t.cart.continue}</Link>
-            </OrderSummary>
+            <div className="lg:sticky lg:top-24 lg:self-start">
+              <OrderSummary>
+                <Link
+                  to="/checkout"
+                  className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  {t.cart.checkout}
+                </Link>
+                <Link
+                  to="/shop"
+                  className="mt-2 flex min-h-11 items-center justify-center text-sm underline underline-offset-4"
+                >
+                  {t.cart.continue}
+                </Link>
+              </OrderSummary>
+            </div>
           </div>
         )}
       </div>

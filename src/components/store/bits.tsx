@@ -9,19 +9,23 @@ import { cn } from "@/lib/utils";
  * Official FAMELIO logo (transparent PNGs in public/).
  * tone="auto": ink logo in light mode, cream logo in dark mode (for page backgrounds).
  * tone="cream": always the cream logo (for the header and footer, which are dark in both modes).
+ * size="fill": takes the width of its parent (used in the home hero frame).
  */
 export function Logo({
   size = "sm",
   tone = "auto",
 }: {
-  size?: "sm" | "lg";
+  size?: "sm" | "lg" | "fill";
   tone?: "auto" | "cream";
 }) {
-  const sizeCls = size === "lg" ? "h-44 md:h-60" : "h-7 md:h-8";
+  const sizeCls =
+    size === "lg" ? "h-44 md:h-60" : size === "fill" ? "h-auto w-full max-w-full" : "h-7 md:h-8";
   const base = cn("w-auto max-w-none object-contain select-none", sizeCls);
+  const wrap =
+    size === "fill" ? "flex w-full items-center justify-center" : "inline-flex items-center";
   if (tone === "cream") {
     return (
-      <span className="inline-flex items-center" dir="ltr">
+      <span className={wrap} dir="ltr">
         <img
           src={LOGOS.dark}
           alt="FAMELIO SHOP"
@@ -33,7 +37,7 @@ export function Logo({
     );
   }
   return (
-    <span className="inline-flex items-center" dir="ltr">
+    <span className={wrap} dir="ltr">
       <img
         src={LOGOS.light}
         alt="FAMELIO SHOP"
@@ -101,7 +105,7 @@ export function ImagePlaceholder({
 }
 
 const selectCls =
-  "h-9 rounded-sm border border-almond/30 bg-transparent px-2 text-[11px] font-medium uppercase tracking-wider text-almond transition hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring *:bg-background *:text-foreground";
+  "h-10 rounded-md border border-almond/30 bg-transparent px-2 text-[11px] font-medium uppercase tracking-wider text-almond transition hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring *:bg-background *:text-foreground";
 
 export function LanguageSelector({ className }: { className?: string }) {
   const { lang, setLang, t } = useStore();
@@ -127,7 +131,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label={dark ? t.common.lightMode : t.common.darkMode}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-almond/80 transition hover:bg-white/10 hover:text-almond"
+      className="inline-flex h-10 w-10 items-center justify-center rounded-md text-almond/80 transition hover:bg-white/10 hover:text-almond focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
     </button>
@@ -148,11 +152,11 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section className={cn("container-page py-12 md:py-16", className)}>
-      <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
+    <section className={cn("container-page py-12 md:py-16 lg:py-20", className)}>
+      <div className="mb-7 flex items-end justify-between gap-4 md:mb-10">
         <div>
           {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-          <h2 className="text-3xl md:text-4xl">{title}</h2>
+          <h2 className="text-[28px] leading-tight md:text-[34px] lg:text-[38px]">{title}</h2>
         </div>
         {action}
       </div>
@@ -165,8 +169,10 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle?: stri
   return (
     <div className="border-b bg-brand-bar">
       <div className="container-page py-10 md:py-14">
-        <h1 className="text-4xl md:text-5xl">{title}</h1>
-        {subtitle && <p className="mt-3 max-w-2xl text-muted-foreground">{subtitle}</p>}
+        <h1 className="text-4xl leading-tight md:text-5xl">{title}</h1>
+        {subtitle && (
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-foreground/75">{subtitle}</p>
+        )}
       </div>
     </div>
   );

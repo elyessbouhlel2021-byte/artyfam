@@ -6,21 +6,22 @@ import { Logo } from "./bits";
 
 export function Footer() {
   const { t } = useStore();
-  const l = "text-sm text-primary-foreground/75 transition hover:text-primary-foreground";
+  const l =
+    "inline-flex min-h-9 items-center text-sm text-primary-foreground/75 transition hover:text-primary-foreground dark:text-secondary-foreground/80 dark:hover:text-secondary-foreground";
   const icon =
-    "inline-flex h-9 w-9 items-center justify-center rounded-full border border-current/20 transition hover:border-current/60 hover:bg-white/10";
+    "inline-flex h-11 w-11 items-center justify-center rounded-full border border-current/20 transition hover:border-current/60 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   const wa = whatsappLink("Bonjour FAMELIO SHOP, j'ai une question.");
   const email = CONTACT.email;
   return (
-    <footer className="mt-16 bg-primary text-primary-foreground dark:bg-secondary dark:text-secondary-foreground">
-      <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="mt-8 bg-primary text-primary-foreground dark:bg-secondary dark:text-secondary-foreground md:mt-12">
+      <div className="container-page grid gap-10 py-12 sm:grid-cols-2 md:py-16 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
         <div>
           <Logo tone="cream" />
-          <p className="mt-4 max-w-xs text-sm opacity-75">{t.footer.tagline}</p>
+          <p className="mt-4 max-w-xs text-sm leading-relaxed opacity-75">{t.footer.tagline}</p>
         </div>
         <div>
-          <h3 className="eyebrow mb-4">{t.nav.shop}</h3>
-          <ul className="space-y-2">
+          <h3 className="eyebrow mb-3">{t.nav.shop}</h3>
+          <ul>
             <li>
               <Link to="/shop" className={l}>
                 {t.common.viewAll}
@@ -29,8 +30,8 @@ export function Footer() {
           </ul>
         </div>
         <div>
-          <h3 className="eyebrow mb-4">{t.footer.policies}</h3>
-          <ul className="space-y-2">
+          <h3 className="eyebrow mb-3">{t.footer.policies}</h3>
+          <ul>
             <li>
               <Link to="/shipping" className={l}>
                 {t.footer.shipping}
@@ -59,8 +60,8 @@ export function Footer() {
           </ul>
         </div>
         <div>
-          <h3 className="eyebrow mb-4">{t.footer.help}</h3>
-          <ul className="space-y-2 text-sm">
+          <h3 className="eyebrow mb-3">{t.footer.help}</h3>
+          <ul className="text-sm">
             <li>
               <Link to="/contact" className={l}>
                 {t.nav.contact}

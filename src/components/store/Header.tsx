@@ -22,7 +22,7 @@ function SearchForm({ onDone }: { onDone?: () => void }) {
         {t.nav.search}
       </label>
       <Search
-        className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-almond/70"
+        className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-almond/70"
         aria-hidden
       />
       <input
@@ -31,7 +31,7 @@ function SearchForm({ onDone }: { onDone?: () => void }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={t.common.searchPlaceholder}
-        className="h-9 w-full rounded-sm border border-almond/30 bg-transparent ps-9 pe-3 text-xs text-almond placeholder:text-almond/60 transition hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-10 w-full rounded-md border border-almond/30 bg-white/5 ps-10 pe-3 text-sm text-almond placeholder:text-almond/60 transition hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
     </form>
   );
@@ -40,16 +40,19 @@ function SearchForm({ onDone }: { onDone?: () => void }) {
 export function Header() {
   const { t, cartCount, hydrated } = useStore();
   const [open, setOpen] = useState(false);
-  const linkCls = "text-xs font-medium tracking-wide text-almond/75 transition hover:text-almond";
+  const linkCls =
+    "inline-flex h-10 items-center text-sm font-medium tracking-wide text-almond/75 transition hover:text-almond focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm";
   const active = {
     className: "text-almond underline underline-offset-[10px] decoration-gold decoration-1",
   };
+  const mobileLink =
+    "flex min-h-11 items-center rounded-md px-2 text-base font-medium text-almond/90 transition hover:bg-white/10 hover:text-almond";
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-primary text-almond backdrop-blur dark:bg-secondary">
-      <div className="container-page flex h-12 items-center gap-4">
+      <div className="container-page flex h-14 items-center gap-3 md:h-16 md:gap-4">
         <button
-          className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-almond md:hidden"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-almond transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
           aria-label={t.nav.menu}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
@@ -59,7 +62,7 @@ export function Header() {
         <Link to="/" aria-label={`FAMELIO SHOP — ${t.nav.home}`} className="shrink-0">
           <Logo tone="cream" />
         </Link>
-        <nav aria-label="Main" className="ms-8 hidden items-center gap-7 md:flex">
+        <nav aria-label="Main" className="ms-8 hidden items-center gap-8 md:flex">
           <Link to="/" className={linkCls} activeProps={active} activeOptions={{ exact: true }}>
             {t.nav.home}
           </Link>
@@ -70,7 +73,7 @@ export function Header() {
             {t.nav.contact}
           </Link>
         </nav>
-        <div className="ms-auto hidden w-60 lg:block">
+        <div className="ms-auto hidden w-64 lg:block">
           <SearchForm />
         </div>
         <div className="ms-auto flex items-center gap-1.5 lg:ms-0">
@@ -79,7 +82,7 @@ export function Header() {
           <Link
             to="/cart"
             aria-label={`${t.nav.cart} (${cartCount})`}
-            className="relative inline-flex h-9 w-9 items-center justify-center rounded-sm bg-almond text-[#29281e] transition hover:opacity-90"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-md bg-almond text-[#29281e] transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ShoppingBag className="h-4 w-4" />
             {hydrated && cartCount > 0 && (
@@ -98,14 +101,14 @@ export function Header() {
           aria-label="Mobile"
           className="border-t border-white/10 bg-primary text-almond dark:bg-secondary md:hidden"
         >
-          <div className="container-page flex flex-col gap-1 py-4 text-sm">
-            <Link to="/" onClick={() => setOpen(false)} className="py-2">
+          <div className="container-page flex flex-col gap-1 py-3">
+            <Link to="/" onClick={() => setOpen(false)} className={mobileLink}>
               {t.nav.home}
             </Link>
-            <Link to="/shop" onClick={() => setOpen(false)} className="py-2">
+            <Link to="/shop" onClick={() => setOpen(false)} className={mobileLink}>
               {t.nav.shop}
             </Link>
-            <Link to="/contact" onClick={() => setOpen(false)} className="py-2">
+            <Link to="/contact" onClick={() => setOpen(false)} className={mobileLink}>
               {t.nav.contact}
             </Link>
           </div>

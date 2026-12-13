@@ -31,27 +31,48 @@ function Home() {
 
   return (
     <>
+      {/* Hero: texte à gauche, logo dans un cadre à droite (mobile: logo puis texte) */}
       <section className="border-b bg-brand-bar">
-        <div className="container-page flex flex-col items-center py-16 text-center md:py-24">
-          <p className="eyebrow mb-6">{t.home.heroEyebrow}</p>
-          <Logo size="lg" />
-          <h1 className="mt-8 max-w-2xl text-4xl md:text-6xl">{t.home.heroTitle}</h1>
-          <p className="mt-4 max-w-xl text-muted-foreground">{t.home.heroText}</p>
-          <Link
-            to="/shop"
-            className="mt-8 inline-flex h-11 items-center gap-2 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-          >
-            {t.common.shopNow} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-          </Link>
+        <div className="container-page grid items-center gap-8 py-8 md:grid-cols-[1.15fr_0.85fr] md:gap-14 md:py-16 lg:py-20">
+          <div className="order-2 flex flex-col items-center text-center md:order-1 md:items-start md:text-start">
+            <p className="eyebrow mb-4">{t.home.heroEyebrow}</p>
+            <h1 className="max-w-xl text-4xl leading-[1.1] md:text-[44px] lg:text-[56px] lg:leading-[1.05]">
+              {t.home.heroTitle}
+            </h1>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-foreground/75">
+              {t.home.heroText}
+            </p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+              <Link
+                to="/shop"
+                className="inline-flex h-12 items-center gap-2 rounded-md bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                {t.common.shopNow} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="order-1 flex justify-center md:order-2 md:justify-end">
+            <div className="w-44 rounded-2xl border border-foreground/10 bg-background/40 p-4 shadow-[var(--shadow-soft)] backdrop-blur-[2px] sm:w-56 md:w-full md:max-w-sm md:p-8">
+              <div className="[&_img]:h-auto [&_img]:w-full">
+                <Logo size="lg" />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
+      {/* Catégories: défilement horizontal sur téléphone, grille sur PC */}
       {homeCategories.length > 0 && (
         <Section title={t.home.categories} eyebrow="FAMELIO SHOP">
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-6">
+          <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden">
             {homeCategories.map((c) => (
-              <Link key={c.slug} to="/shop" search={{ cat: c.slug }} className="group block">
-                <div className="aspect-square overflow-hidden rounded-lg border transition group-hover:border-gold">
+              <li key={c.slug} className="w-36 shrink-0 snap-start sm:w-44 md:w-auto">
+                <Link
+                  to="/shop"
+                  search={{ cat: c.slug }}
+                  className="group relative block aspect-[4/5] overflow-hidden rounded-xl border bg-surface transition hover:border-gold hover:shadow-[var(--shadow-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
                   {c.image || !c.emoji ? (
                     <ImagePlaceholder src={c.image} alt={c.name[lang]} />
                   ) : (
@@ -63,28 +84,37 @@ function Home() {
                       {c.emoji}
                     </div>
                   )}
-                </div>
-                <p className="mt-3 text-center text-sm font-medium">{c.name[lang]}</p>
-              </Link>
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-3 pt-10 text-sm font-semibold text-white">
+                    {c.name[lang]}
+                  </span>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </Section>
       )}
 
+      {/* Nouveautés: bande de surface pour rythmer la page */}
       {newest.length > 0 && (
-        <Section
-          title={t.home.newArrivals}
-          eyebrow={t.common.new}
-          action={
-            <Link to="/shop" className="text-sm font-medium underline underline-offset-4">
-              {t.common.viewAll}
-            </Link>
-          }
-        >
-          <ProductGrid items={newest} />
-        </Section>
+        <div className="border-y bg-surface">
+          <Section
+            title={t.home.newArrivals}
+            eyebrow={t.common.new}
+            action={
+              <Link
+                to="/shop"
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline underline-offset-4"
+              >
+                {t.common.viewAll} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+            }
+          >
+            <ProductGrid items={newest} />
+          </Section>
+        </div>
       )}
 
+      {/* Tous les produits */}
       <Section title={t.home.all} eyebrow={`${all.total} ${t.common.products}`}>
         {all.items.length === 0 ? (
           <p className="text-sm text-muted-foreground">Aucun produit publié pour le moment.</p>

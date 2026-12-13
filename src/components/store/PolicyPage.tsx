@@ -11,7 +11,9 @@ export function PolicyPage({ titleKey }: { titleKey: TitleKey }) {
     <>
       <PageHeader title={title} />
       <article className="container-page max-w-3xl py-12">
-        <p className="rounded-md border border-dashed bg-surface p-5 text-muted-foreground">{t.pages.policyPlaceholder}</p>
+        <p className="rounded-md border border-dashed bg-surface p-5 text-muted-foreground">
+          {t.pages.policyPlaceholder}
+        </p>
       </article>
     </>
   );
