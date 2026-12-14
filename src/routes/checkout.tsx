@@ -14,24 +14,28 @@ export const Route = createFileRoute("/checkout")({
   component: Checkout,
 });
 
-const ORDER_ERRORS: Record<string, Record<"fr" | "it" | "ar", string>> = {
+const ORDER_ERRORS: Record<string, Record<"fr" | "it" | "ar" | "en", string>> = {
   out_of_stock: {
     fr: "Un article de votre panier n'est plus disponible en quantité suffisante. Modifiez votre panier.",
+    en: "An item in your cart is no longer available in the requested quantity. Please update your cart.",
     it: "Un articolo del carrello non è più disponibile nella quantità richiesta. Modifica il carrello.",
     ar: "أحد المنتجات في سلتك لم يعد متوفراً بالكمية المطلوبة. عدّل سلتك.",
   },
   variant_not_found: {
     fr: "Cette combinaison couleur/taille n'existe plus.",
+    en: "This colour/size combination no longer exists.",
     it: "Questa combinazione colore/taglia non esiste più.",
     ar: "هذه التشكيلة من اللون والمقاس لم تعد موجودة.",
   },
   product_unavailable: {
     fr: "Un produit de votre panier n'est plus en vente.",
+    en: "A product in your cart is no longer on sale.",
     it: "Un prodotto del carrello non è più in vendita.",
     ar: "أحد المنتجات في سلتك لم يعد متاحاً للبيع.",
   },
   not_offered: {
     fr: "Un produit de votre panier n'est pas vendu dans ce pays.",
+    en: "A product in your cart is not sold in this country.",
     it: "Un prodotto del carrello non è venduto in questo paese.",
     ar: "أحد المنتجات في سلتك غير متوفر في هذا البلد.",
   },

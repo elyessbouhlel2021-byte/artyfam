@@ -37,9 +37,11 @@ export interface ProductFormValues {
   nameFr: string;
   nameIt: string;
   nameAr: string;
+  nameEn: string;
   descriptionFr: string;
   descriptionIt: string;
   descriptionAr: string;
+  descriptionEn: string;
   categoryId: string;
   origin: ProductOrigin | "";
   status: ProductStatus;
@@ -50,8 +52,8 @@ export interface ProductFormValues {
 }
 
 export const EMPTY_PRODUCT: ProductFormValues = {
-  nameFr: "", nameIt: "", nameAr: "",
-  descriptionFr: "", descriptionIt: "", descriptionAr: "",
+  nameFr: "", nameIt: "", nameAr: "", nameEn: "",
+  descriptionFr: "", descriptionIt: "", descriptionAr: "", descriptionEn: "",
   categoryId: "", origin: "", status: "draft", isFeatured: false,
   price: "", originalPrice: "",
 };
@@ -80,9 +82,11 @@ interface RawProduct {
   name_fr: string;
   name_it: string | null;
   name_ar: string | null;
+  name_en: string | null;
   description_fr: string | null;
   description_it: string | null;
   description_ar: string | null;
+  description_en: string | null;
   price: number;
   original_price: number | null;
   category_id: string | null;
@@ -92,7 +96,7 @@ interface RawProduct {
 }
 
 const PRODUCT_COLUMNS =
-  "id, name_fr, name_it, name_ar, description_fr, description_it, description_ar, price, original_price, category_id, origin, status, is_featured";
+  "id, name_fr, name_it, name_ar, name_en, description_fr, description_it, description_ar, description_en, price, original_price, category_id, origin, status, is_featured";
 
 function sanitizeSearch(raw: string): string {
   return raw.replace(/[,()*%_\\"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
@@ -116,7 +120,7 @@ export async function listProducts(q: ProductListQuery): Promise<ProductListResu
     .range(from, from + PAGE_SIZE - 1);
 
   const s = sanitizeSearch(q.search);
-  if (s) query = query.or(`name_fr.ilike.%${s}%,name_it.ilike.%${s}%,name_ar.ilike.%${s}%`);
+  if (s) query = query.or(`name_fr.ilike.%${s}%,name_it.ilike.%${s}%,name_ar.ilike.%${s}%,name_en.ilike.%${s}%`);
   if (q.status !== "all") query = query.eq("status", q.status);
   if (q.categoryId !== "all") query = query.eq("category_id", q.categoryId);
 
@@ -177,9 +181,11 @@ function toPayload(v: ProductFormValues): Record<string, unknown> {
     name_fr: nameFr,
     name_it: text(v.nameIt, 200),
     name_ar: text(v.nameAr, 200),
+    name_en: text(v.nameEn, 200),
     description_fr: text(v.descriptionFr, 5000),
     description_it: text(v.descriptionIt, 5000),
     description_ar: text(v.descriptionAr, 5000),
+    description_en: text(v.descriptionEn, 5000),
     category_id: v.categoryId,
     origin: v.origin,
     status: v.status,
@@ -195,9 +201,11 @@ function fromRaw(r: RawProduct): ProductFormValues {
     nameFr: r.name_fr,
     nameIt: r.name_it ?? "",
     nameAr: r.name_ar ?? "",
+    nameEn: r.name_en ?? "",
     descriptionFr: r.description_fr ?? "",
     descriptionIt: r.description_it ?? "",
     descriptionAr: r.description_ar ?? "",
+    descriptionEn: r.description_en ?? "",
     categoryId: r.category_id ?? "",
     origin: r.origin,
     status: r.status,

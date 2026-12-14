@@ -11,7 +11,7 @@ import {
   type ProductStatus,
 } from "@/integrations/supabase/products-admin";
 import { ProductImages } from "./ProductImages";
-import { translateText } from "@/lib/translate";
+import { fillTranslations } from "@/lib/translate";
 import { PricesPanel } from "./PricesPanel";
 import { ProductOptions } from "./ProductOptions";
 import { StockPanel } from "./StockPanel";
@@ -87,15 +87,16 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
     setError(null);
     setNotice(null);
     try {
-      const next = { ...values };
-      if (!next.nameFr.trim()) throw new Error("Écrivez d'abord le nom en français.");
-      if (!next.nameIt.trim()) next.nameIt = await translateText(next.nameFr, "it");
-      if (!next.nameAr.trim()) next.nameAr = await translateText(next.nameFr, "ar");
-      if (next.descriptionFr.trim()) {
-        if (!next.descriptionIt.trim()) next.descriptionIt = await translateText(next.descriptionFr, "it");
-        if (!next.descriptionAr.trim()) next.descriptionAr = await translateText(next.descriptionFr, "ar");
-      }
-      setValues(next);
+      const name = await fillTranslations({ fr: values.nameFr, en: values.nameEn, ar: values.nameAr, it: values.nameIt });
+      if (!name.fr.trim()) throw new Error("Écrivez d'abord le nom dans une langue.");
+      const desc = await fillTranslations({
+        fr: values.descriptionFr, en: values.descriptionEn, ar: values.descriptionAr, it: values.descriptionIt,
+      });
+      setValues({
+        ...values,
+        nameFr: name.fr, nameEn: name.en, nameAr: name.ar, nameIt: name.it,
+        descriptionFr: desc.fr, descriptionEn: desc.en, descriptionAr: desc.ar, descriptionIt: desc.it,
+      });
       setNotice("Traductions ajoutées : vérifiez-les puis cliquez sur Enregistrer.");
     } catch (e) {
       setError(errMsg(e));
@@ -180,11 +181,15 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                     <legend className="mb-2 text-sm font-semibold">Nom du produit</legend>
                     <button type="button" onClick={() => void autoTranslate()} disabled={translating}
                       className="inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:opacity-50">
-                      {translating ? "Traduction…" : "Traduire automatiquement (IT / AR)"}
+                      {translating ? "Traduction…" : "Traduire le nom et la description"}
                     </button>
                     <div>
                       <label htmlFor={`${uid}-nfr`} className={labelCls}>Français *</label>
                       <input id={`${uid}-nfr`} className={inputCls} value={values.nameFr} maxLength={200} onChange={(e) => set("nameFr", e.target.value)} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${uid}-nen`} className={labelCls}>Anglais</label>
+                      <input id={`${uid}-nen`} className={inputCls} value={values.nameEn} maxLength={200} onChange={(e) => set("nameEn", e.target.value)} />
                     </div>
                     <div>
                       <label htmlFor={`${uid}-nit`} className={labelCls}>Italien</label>
@@ -200,6 +205,10 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                     <div>
                       <label htmlFor={`${uid}-dfr`} className={labelCls}>Français</label>
                       <textarea id={`${uid}-dfr`} className={areaCls} value={values.descriptionFr} onChange={(e) => set("descriptionFr", e.target.value)} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${uid}-den`} className={labelCls}>Anglais</label>
+                      <textarea id={`${uid}-den`} className={areaCls} value={values.descriptionEn} onChange={(e) => set("descriptionEn", e.target.value)} />
                     </div>
                     <div>
                       <label htmlFor={`${uid}-dit`} className={labelCls}>Italien</label>

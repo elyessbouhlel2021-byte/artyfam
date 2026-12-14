@@ -117,7 +117,7 @@ export function LanguageSelector({ className }: { className?: string }) {
       className={cn(selectCls, className)}
     >
       <option value="fr">FR</option>
-      <option value="it">IT</option>
+      <option value="it">IT</option><option value="en">EN</option>
       <option value="ar">عربي</option>
     </select>
   );

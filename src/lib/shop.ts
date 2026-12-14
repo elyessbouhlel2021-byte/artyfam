@@ -1,7 +1,7 @@
 import type { Lang, Origin, Product } from "@/data/catalog";
 import { PAGE_SIZE, STORE } from "@/data/config";
 
-const LOCALES: Record<Lang, string> = { fr: "fr", it: "it", ar: "ar" };
+const LOCALES: Record<Lang, string> = { fr: "fr", it: "it", ar: "ar", en: "en" };
 
 /** Every price in the store is in Tunisian dinars (TND), shown with 3 decimals. */
 export function formatPrice(amount: number, lang: Lang) {

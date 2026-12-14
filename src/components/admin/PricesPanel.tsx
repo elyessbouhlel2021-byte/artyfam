@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { fillTranslations } from "@/lib/translate";
 import { getPrice, savePrice, type PriceForm } from "@/integrations/supabase/product-prices-admin";
 
 const inputCls = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm";
@@ -23,6 +24,23 @@ export function PricesPanel({ productId }: { productId: string }) {
   const set = <K extends keyof PriceForm>(key: K, value: PriceForm[K]) =>
     setForm((f) => (f ? { ...f, [key]: value } : f));
 
+  const [translating, setTranslating] = useState(false);
+  const translate = async () => {
+    if (!form) return;
+    setTranslating(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const t = await fillTranslations({ fr: form.labelFr, en: form.labelEn, ar: form.labelAr, it: form.labelIt });
+      setForm((f) => (f ? { ...f, labelFr: t.fr, labelEn: t.en, labelAr: t.ar, labelIt: t.it } : f));
+      setNotice("Libellés traduits : vérifiez-les puis cliquez sur « Enregistrer le prix ».");
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setTranslating(false);
+    }
+  };
+  
   const save = async () => {
     if (!form) return;
     setSaving(true);
@@ -88,10 +106,14 @@ export function PricesPanel({ productId }: { productId: string }) {
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-4">
           <div>
             <label htmlFor="price-lf" className={labelCls}>Libellé promo (FR)</label>
             <input id="price-lf" className={inputCls} maxLength={120} value={form.labelFr} onChange={(e) => set("labelFr", e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="price-le" className={labelCls}>Libellé promo (EN)</label>
+            <input id="price-le" className={inputCls} maxLength={120} value={form.labelEn} onChange={(e) => set("labelEn", e.target.value)} />
           </div>
           <div>
             <label htmlFor="price-li" className={labelCls}>Libellé promo (IT)</label>
@@ -102,6 +124,10 @@ export function PricesPanel({ productId }: { productId: string }) {
             <input id="price-la" className={inputCls} dir="rtl" maxLength={120} value={form.labelAr} onChange={(e) => set("labelAr", e.target.value)} />
           </div>
         </div>
+        <button type="button" onClick={() => void translate()} disabled={translating}
+          className="inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:opacity-50">
+          {translating ? "Traduction…" : "Traduire le libellé"}
+        </button>
       </fieldset>
 
       <div className="flex justify-end">

@@ -14,10 +14,11 @@ export interface PriceForm {
   labelFr: string;
   labelIt: string;
   labelAr: string;
+  labelEn: string;
 }
 
 const EMPTY: PriceForm = {
-  active: false, price: "", originalPrice: "", promoStart: "", promoEnd: "", labelFr: "", labelIt: "", labelAr: "",
+  active: false, price: "", originalPrice: "", promoStart: "", promoEnd: "", labelFr: "", labelIt: "", labelAr: "", labelEn: "",
 };
 
 interface RawRow {
@@ -28,6 +29,7 @@ interface RawRow {
   promo_label_fr: string | null;
   promo_label_it: string | null;
   promo_label_ar: string | null;
+  promo_label_en: string | null;
   is_active: boolean;
 }
 
@@ -52,7 +54,7 @@ const num = (raw: string) => Number(raw.trim().replace(",", "."));
 export async function getPrice(productId: string): Promise<PriceForm> {
   const res = await db
     .from("product_market_prices")
-    .select("price, original_price, promo_starts_at, promo_ends_at, promo_label_fr, promo_label_it, promo_label_ar, is_active")
+    .select("price, original_price, promo_starts_at, promo_ends_at, promo_label_fr, promo_label_it, promo_label_ar, promo_label_en, is_active")
     .eq("product_id", productId)
     .eq("market", MARKET_CODE)
     .maybeSingle();
@@ -69,6 +71,7 @@ export async function getPrice(productId: string): Promise<PriceForm> {
       labelFr: r.promo_label_fr ?? "",
       labelIt: r.promo_label_it ?? "",
       labelAr: r.promo_label_ar ?? "",
+      labelEn: r.promo_label_en ?? "",
     };
   }
 
@@ -116,6 +119,7 @@ export async function savePrice(productId: string, form: PriceForm): Promise<voi
     promo_label_fr: text(form.labelFr),
     promo_label_it: text(form.labelIt),
     promo_label_ar: text(form.labelAr),
+    promo_label_en: text(form.labelEn),
     is_active: form.active,
     updated_at: now,
   };

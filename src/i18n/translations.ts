@@ -216,4 +216,76 @@ const ar: Dict = {
   notFound: { title: "الصفحة غير موجودة", text: "الصفحة المطلوبة غير موجودة.", home: "العودة إلى الرئيسية" },
 };
 
-export const translations = { fr, it, ar } as const;
+const en: Dict = {
+  nav: { home: "Home", shop: "Shop", categories: "Categories", contact: "Contact", faq: "FAQ", cart: "Cart", search: "Search", menu: "Menu" },
+  common: {
+    searchPlaceholder: "Search for a product…", viewAll: "View all", shopNow: "Discover", addToCart: "Add to cart",
+    added: "Added to cart", close: "Close", back: "Back", language: "Language", market: "Market", theme: "Theme",
+    lightMode: "Light mode", darkMode: "Dark mode", imagePending: "Image coming soon", new: "New", sale: "Sale",
+    inStock: "In stock", lowStock: "Low stock", outOfStock: "Out of stock", previous: "Previous", next: "Next",
+    page: "Page", products: "products", results: "results", logoPlaceholder: "Official logo to be added",
+  },
+  origin: {
+    title: "Origin", all: "All", tunisia: "Tunisia", italy: "Italy",
+  },
+  home: {
+    heroEyebrow: "Maison FAMELIO SHOP", heroTitle: "The essentials, carefully chosen.",
+    heroText: "Clothing, shoes, bags and everyday objects — selected for Tunisia.",
+    categories: "Our categories", newArrivals: "New arrivals", featured: "Selection", popular: "Popular categories", all: "All products",
+  },
+  filters: {
+    title: "Filters", category: "Category", allCategories: "All", price: "Price", min: "Min", max: "Max", size: "Size",
+    color: "Colour", promoOnly: "Sale items only", sort: "Sort", newest: "Newest", priceAsc: "Price: low to high",
+    priceDesc: "Price: high to low", reset: "Reset filters", apply: "Apply", noResults: "No products found",
+    noResultsText: "Try adjusting your filters or search.", searchFor: "Results for",
+  },
+  product: {
+    color: "Colour", size: "Size / shoe size", quantity: "Quantity", description: "Description", related: "You may also like",
+    selectSize: "Please choose a size", notFound: "Product not found", decrease: "Decrease", increase: "Increase",
+  },
+  cart: {
+    title: "Your cart", empty: "Your cart is empty", emptyText: "Browse the shop to find something you love.",
+    product: "Product", unitPrice: "Unit price", lineTotal: "Total", remove: "Remove", subtotal: "Subtotal",
+    delivery: "Delivery", free: "Free", total: "Total", checkout: "Checkout", continue: "Continue shopping",
+    freeFrom: "Free delivery from", remaining: "Only {amount} left for free delivery",
+  },
+  checkout: {
+    title: "Complete your order", contact: "Delivery details", firstName: "First name", lastName: "Last name", country: "Country",
+    region: "Region / province", address: "Full address", phone: "Phone", payment: "Payment method",
+    cod: "Cash on delivery", codText: "You pay in cash when you receive your order.",
+    summary: "Order summary", place: "Confirm order", placing: "Sending…", selectRegion: "Select",
+    previewNotice: "Interface preview: no order is being saved for now.",
+    previewState: "Preview state", previewSuccess: "Success", previewError: "Error",
+    errorTitle: "The order could not be sent", errorText: "Error preview — please try again later.",
+  },
+  validation: {
+    required: "This field is required", phone: "Invalid phone number", min: "Too short", fixErrors: "Please correct the highlighted fields.",
+  },
+  confirmation: {
+    title: "Confirmation preview", reference: "Preview reference",
+    text: "This is a preview of the confirmation screen. No order has been saved or sent.",
+    back: "Back to the shop",
+  },
+  footer: {
+    tagline: "A careful selection for Tunisia.", help: "Help", policies: "Information", follow: "Follow us",
+    shipping: "Delivery", returns: "Returns", privacy: "Privacy", terms: "Terms and conditions", rights: "All rights reserved.",
+    contactPending: "Contact details to be set up", socialPending: "Social networks coming soon",
+  },
+  whatsapp: { label: "WhatsApp contact", disabled: "WhatsApp coming soon" },
+  pages: {
+    contactTitle: "Contact", contactText: "A question about a product or an order? Write to us.",
+    name: "Name", email: "Email", message: "Message", send: "Send", sentPreview: "Preview: the message is not sent yet.",
+    faqTitle: "Frequently asked questions",
+    faq: [
+      ["How long does delivery take?", "Delivery times depend on your region. They will be given when your order is confirmed."],
+      ["How do I pay for my order?", "You pay in cash on delivery."],
+      ["Can I return an item?", "Yes, see our Returns page for the conditions."],
+      ["Do you deliver to Italy?", "No, FAMELIO SHOP only delivers in Tunisia. Some products come from Italy but are sold in Tunisian dinars (TND)."],
+    ],
+    shippingTitle: "Delivery", returnsTitle: "Returns & exchanges", privacyTitle: "Privacy policy", termsTitle: "Terms of sale",
+    policyPlaceholder: "Temporary content. The official text of this page will be provided and published by FAMELIO SHOP.",
+  },
+  notFound: { title: "Page not found", text: "The requested page does not exist.", home: "Back to home" },
+};
+
+export const translations = { fr, it, ar, en } as const;

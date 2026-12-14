@@ -13,6 +13,7 @@ export interface OptionValue {
   value_fr: string;
   value_it: string;
   value_ar: string;
+  value_en: string;
   hex: string;
   sort_order: number;
 }
@@ -22,6 +23,7 @@ export interface OptionGroup {
   name_fr: string;
   name_it: string;
   name_ar: string;
+  name_en: string;
   kind: OptionKind;
   sort_order: number;
   values: OptionValue[];
@@ -45,6 +47,7 @@ interface RawValue {
   value_fr: string;
   value_it: string | null;
   value_ar: string | null;
+  value_en: string | null;
   hex: string | null;
   sort_order: number;
 }
@@ -54,6 +57,7 @@ interface RawGroup {
   name_fr: string;
   name_it: string | null;
   name_ar: string | null;
+  name_en: string | null;
   kind: string;
   sort_order: number;
   product_option_values: RawValue[] | null;
@@ -95,7 +99,7 @@ export async function loadOptions(productId: string): Promise<OptionsData> {
   const g = await db
     .from("product_option_groups")
     .select(
-      "id, product_id, name_fr, name_it, name_ar, kind, sort_order, product_option_values(id, group_id, value_fr, value_it, value_ar, hex, sort_order)",
+      "id, product_id, name_fr, name_it, name_ar, name_en, kind, sort_order, product_option_values(id, group_id, value_fr, value_it, value_ar, value_en, hex, sort_order)",
     )
     .eq("product_id", productId)
     .order("sort_order", { ascending: true });
@@ -115,6 +119,7 @@ export async function loadOptions(productId: string): Promise<OptionsData> {
     name_fr: r.name_fr,
     name_it: r.name_it ?? "",
     name_ar: r.name_ar ?? "",
+    name_en: r.name_en ?? "",
     kind: r.kind === "color" ? "color" : "text",
     sort_order: r.sort_order,
     values: [...(r.product_option_values ?? [])]
@@ -125,6 +130,7 @@ export async function loadOptions(productId: string): Promise<OptionsData> {
         value_fr: x.value_fr,
         value_it: x.value_it ?? "",
         value_ar: x.value_ar ?? "",
+        value_en: x.value_en ?? "",
         hex: x.hex ?? "",
         sort_order: x.sort_order,
       })),
@@ -167,7 +173,7 @@ export async function addGroup(productId: string, nameFr: string, kind: OptionKi
 
 export async function updateGroupField(
   id: string,
-  field: "name_fr" | "name_it" | "name_ar" | "kind",
+  field: "name_fr" | "name_it" | "name_ar" | "name_en" | "kind",
   value: string,
 ): Promise<void> {
   const v = value.trim().slice(0, TEXT_MAX);
@@ -224,7 +230,7 @@ export async function addValue(group: OptionGroup, valueFr: string, hex: string 
 
 export async function updateValueField(
   id: string,
-  field: "value_fr" | "value_it" | "value_ar" | "hex",
+  field: "value_fr" | "value_it" | "value_ar" | "value_en" | "hex",
   value: string,
 ): Promise<void> {
   const v = value.trim().slice(0, TEXT_MAX);

@@ -12,7 +12,7 @@ const sb = supabase as unknown as SupabaseClient;
 import { resolveImageUrl } from "@/lib/image-source";
 const BUCKET = "product-images";
 const PRODUCT_COLUMNS =
-  "id, name_fr, name_it, name_ar, description_fr, description_it, description_ar, price, original_price, category_id, status, created_at";
+  "id, name_fr, name_it, name_ar, name_en, description_fr, description_it, description_ar, description_en, price, original_price, category_id, status, created_at";
 
 interface RawCategory {
   id: string;
@@ -33,6 +33,8 @@ interface RawProduct {
   description_fr: string | null;
   description_it: string | null;
   description_ar: string | null;
+  name_en: string | null;
+  description_en: string | null;
   price: number;
   original_price: number | null;
   category_id: string | null;
@@ -52,14 +54,15 @@ interface RawPrice {
   promo_label_fr: string | null;
   promo_label_it: string | null;
   promo_label_ar: string | null;
+  promo_label_en: string | null;
 }
-interface RawValue { id: string; value_fr: string; value_it: string | null; value_ar: string | null; hex: string | null; sort_order: number }
+interface RawValue { id: string; value_fr: string; value_it: string | null; value_ar: string | null; value_en: string | null; hex: string | null; sort_order: number }
 interface RawGroup { id: string; product_id: string; kind: string; sort_order: number; product_option_values: RawValue[] | null }
 interface RawVariant { variant_id: string; product_id: string; value_ids: string[] | null; in_stock_tn: boolean; in_stock_it: boolean }
 
-function l10n(fr: string | null, it: string | null, ar: string | null): L10n {
+function l10n(fr: string | null, it: string | null, ar: string | null, en: string | null = null): L10n {
   const fallback = fr ?? it ?? ar ?? "";
-  return { fr: fr ?? fallback, it: it ?? fallback, ar: ar ?? fallback };
+  return { fr: fr ?? fallback, it: it ?? fallback, ar: ar ?? fallback, en: en ?? fallback };
 }
 
 const publicUrl = (path: string) => resolveImageUrl(path, (p) => sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl);
@@ -107,10 +110,10 @@ async function loadExtras(ids: string[]) {
   const [img, pr, gr, va] = await Promise.all([
     sb.from("product_images").select("product_id, storage_path, sort_order, is_primary, option_value_id").in("product_id", ids).order("sort_order", { ascending: true }),
     sb.from("product_market_prices")
-      .select("product_id, market, price, original_price, promo_starts_at, promo_ends_at, promo_label_fr, promo_label_it, promo_label_ar")
+      .select("product_id, market, price, original_price, promo_starts_at, promo_ends_at, promo_label_fr, promo_label_it, promo_label_ar, promo_label_en")
       .in("product_id", ids),
     sb.from("product_option_groups")
-      .select("id, product_id, kind, sort_order, product_option_values(id, value_fr, value_it, value_ar, hex, sort_order)")
+      .select("id, product_id, kind, sort_order, product_option_values(id, value_fr, value_it, value_ar, value_en, hex, sort_order)")
       .in("product_id", ids)
       .order("sort_order", { ascending: true }),
     sb.rpc("storefront_variants", { p_product_ids: ids }),
@@ -139,11 +142,11 @@ function marketPrice(row: RawPrice | undefined, legacy: Legacy, now: number): { 
 
 function promoLabel(rows: (RawPrice | undefined)[]): L10n {
   for (const r of rows) {
-    if (r && (r.promo_label_fr || r.promo_label_it || r.promo_label_ar)) {
-      return l10n(r.promo_label_fr, r.promo_label_it, r.promo_label_ar);
+    if (r && (r.promo_label_fr || r.promo_label_it || r.promo_label_ar || r.promo_label_en)) {
+      return l10n(r.promo_label_fr, r.promo_label_it, r.promo_label_ar, r.promo_label_en);
     }
   }
-  return { fr: "Promo", it: "Promo", ar: "تخفيض" };
+  return { fr: "Promo", it: "Promo", ar: "تخفيض", en: "Sale" };
 }
 
 const sortedValues = (g: RawGroup | undefined): RawValue[] =>
@@ -171,7 +174,7 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
     const colors: ColorVariant[] = sortedValues(colorGroup).map((v) => ({
       key: v.value_fr.trim().toLowerCase(),
       hex: v.hex ?? "#808080",
-      name: l10n(v.value_fr, v.value_it, v.value_ar),
+      name: l10n(v.value_fr, v.value_it, v.value_ar, v.value_en),
       images: (() => {
         const own = imgRows.filter((i) => i.option_value_id === v.id);
         const shared = imgRows.filter((i) => !i.option_value_id);
@@ -199,8 +202,8 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
 
     return {
       slug: p.id,
-      name: l10n(p.name_fr, p.name_it, p.name_ar),
-      description: l10n(p.description_fr, p.description_it, p.description_ar),
+      name: l10n(p.name_fr, p.name_it, p.name_ar, p.name_en),
+      description: l10n(p.description_fr, p.description_it, p.description_ar, p.description_en),
       category: p.category_id ?? "",
       price: pTn.regular,
       salePrice: onSale ? (pTn.sale ?? pTn.regular) : undefined,

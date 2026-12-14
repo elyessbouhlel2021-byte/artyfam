@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { translateText } from "@/lib/translate";
+import { fillTranslations, T_LANGS } from "@/lib/translate";
 import {
   addGroup,
   addValue,
@@ -101,16 +101,16 @@ function AddValue({ kind, disabled, onAdd }: { kind: OptionKind; disabled: boole
 async function translateOptions(groups: OptionsData["groups"]): Promise<number> {
   let n = 0;
   for (const g of groups) {
-    for (const [field, to, cur] of [["name_it", "it", g.name_it], ["name_ar", "ar", g.name_ar]] as const) {
-      if (cur.trim()) continue;
-      const t = await translateText(g.name_fr, to);
-      if (t) { await updateGroupField(g.id, field, t); n++; }
+    const name = { fr: g.name_fr, en: g.name_en, ar: g.name_ar, it: g.name_it };
+    const names = await fillTranslations(name);
+    for (const l of T_LANGS) {
+      if (!name[l].trim() && names[l]) { await updateGroupField(g.id, `name_${l}`, names[l]); n++; }
     }
     for (const v of g.values) {
-      for (const [field, to, cur] of [["value_it", "it", v.value_it], ["value_ar", "ar", v.value_ar]] as const) {
-        if (cur.trim()) continue;
-        const t = await translateText(v.value_fr, to);
-        if (t) { await updateValueField(v.id, field, t); n++; }
+      const value = { fr: v.value_fr, en: v.value_en, ar: v.value_ar, it: v.value_it };
+      const values = await fillTranslations(value);
+      for (const l of T_LANGS) {
+        if (!value[l].trim() && values[l]) { await updateValueField(v.id, `value_${l}`, values[l]); n++; }
       }
     }
   }
@@ -185,7 +185,7 @@ export function ProductOptions({ productId }: { productId?: string | undefined }
             const n = await translateOptions(groups);
             setNotice(n === 0 ? "Rien à traduire." : n + " traduction(s) ajoutée(s). Vérifiez-les.");
           })}>
-          Traduire automatiquement (IT / AR)
+          Traduire (FR / EN / AR / IT)
         </button>
       </div>
 
@@ -193,8 +193,9 @@ export function ProductOptions({ productId }: { productId?: string | undefined }
         {groups.map((g) => (
           <fieldset key={g.id} className="space-y-4 rounded-lg border bg-card p-4">
             <legend className="px-1 text-sm font-semibold">{g.name_fr}</legend>
-            <div className="grid gap-2 sm:grid-cols-4">
+            <div className="grid gap-2 sm:grid-cols-5">
               <BlurInput label="Nom (FR)" required value={g.name_fr} onCommit={(v) => void run(() => updateGroupField(g.id, "name_fr", v))} />
+              <BlurInput label="Nom (EN)" value={g.name_en} onCommit={(v) => void run(() => updateGroupField(g.id, "name_en", v))} />
               <BlurInput label="Nom (IT)" value={g.name_it} onCommit={(v) => void run(() => updateGroupField(g.id, "name_it", v))} />
               <BlurInput label="Nom (AR)" dir="rtl" value={g.name_ar} onCommit={(v) => void run(() => updateGroupField(g.id, "name_ar", v))} />
               <select aria-label="Type du groupe" className={inputCls} value={g.kind} disabled={busy}
@@ -212,6 +213,8 @@ export function ProductOptions({ productId }: { productId?: string | undefined }
                   )}
                   <BlurInput label="Valeur (FR)" required value={v.value_fr} className={smallInput + " w-40"}
                     onCommit={(x) => void run(() => updateValueField(v.id, "value_fr", x))} />
+                  <BlurInput label="Valeur (EN)" value={v.value_en} className={smallInput + " w-40"}
+                    onCommit={(x) => void run(() => updateValueField(v.id, "value_en", x))} />
                   <BlurInput label="Valeur (IT)" value={v.value_it} className={smallInput + " w-40"}
                     onCommit={(x) => void run(() => updateValueField(v.id, "value_it", x))} />
                   <BlurInput label="Valeur (AR)" dir="rtl" value={v.value_ar} className={smallInput + " w-40"}

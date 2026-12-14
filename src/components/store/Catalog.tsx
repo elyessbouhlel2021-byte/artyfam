@@ -19,7 +19,7 @@ const chip = (active: boolean) =>
       : "bg-card hover:border-gold hover:bg-accent",
   );
 
-type ColorOption = { key: string; hex: string; name: Record<"fr" | "it" | "ar", string> };
+type ColorOption = { key: string; hex: string; name: Record<"fr" | "it" | "ar" | "en", string> };
 
 export function Pagination({
   page,
