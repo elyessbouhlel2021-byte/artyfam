@@ -1,0 +1,1064 @@
+
+
+===== E:\artyfam\.output\public\assets\ProductForm-DgcdHrAM.js =====
+
+import{i as e,n as t,t as n}from"./jsx-runtime-Cltr0gcK.js";import{t as r}from"./link-D6mCWfQg.js";import{t as i}from"./createLucideIcon-CEGepnBf.js";import{n as a,t as o}from"./arrow-up-B3azh1Hw.js";import{t as s}from"./arrow-right-D5pQCwSL.js";import{t as c}from"./trash-2-BsJixwp9.js";import{N as l,m as u,o as d,p as f,s as p,w as m}from"./index-DQnDTF0c.js";import{_ as h,a as g,d as _,f as v,g as y,h as b,l as x,m as S,n as C,o as w,p as T,t as ee,u as E}from"./products-admin-FHXJreFT.js";import{n as D,t as O}from"./product-prices-admin-qaqzciwV.js";var te=i(`arrow-left`,[[`path`,{d:`m12 19-7-7 7-7`,key:`1l729n`}],[`path`,{d:`M19 12H5`,key:`x3x0zl`}]]),ne=i(`star`,[[`path`,{d:`M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z`,key:`r04s7s`}]]),re=i(`upload`,[[`path`,{d:`M12 3v12`,key:`1x0j5s`}],[`path`,{d:`m17 8-5-5-5 5`,key:`7q97r8`}],[`path`,{d:`M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4`,key:`ih7n3h`}]]),k=e(t(),1),A=60;function j(e,t){let n=e=>t.map(t=>{let n=t.values.findIndex(t=>e.valueIds.includes(t.id));return n<0?9999:n});return[...e].sort((e,t)=>{let r=n(e),i=n(t);for(let e=0;e<r.length;e++){let t=(r[e]??0)-(i[e]??0);if(t!==0)return t}return 0})}function M(e,t){let n=t.map(t=>t.values.find(t=>e.valueIds.includes(t.id))?.value_fr).filter(e=>!!e);return n.length?n.join(` / `):`Variante unique`}async function N(e){let t=await d.from(`product_option_groups`).select(`id, product_id, name_fr, name_it, name_ar, name_en, kind, sort_order, product_option_values(id, group_id, value_fr, value_it, value_ar, value_en, hex, sort_order)`).eq(`product_id`,e).order(`sort_order`,{ascending:!0});if(t.error)throw Error(p(t.error));let n=await d.from(`product_variants`).select(`id, sku, is_active, option_key, product_variant_options(value_id), variant_stock(market, quantity)`).eq(`product_id`,e).not(`option_key`,`is`,null).order(`created_at`,{ascending:!0});if(n.error)throw Error(p(n.error));let r=(t.data??[]).map(e=>({id:e.id,product_id:e.product_id,name_fr:e.name_fr,name_it:e.name_it??``,name_ar:e.name_ar??``,name_en:e.name_en??``,kind:e.kind===`color`?`color`:`text`,sort_order:e.sort_order,values:[...e.product_option_values??[]].sort((e,t)=>e.sort_order-t.sort_order).map(e=>({id:e.id,group_id:e.group_id,value_fr:e.value_fr,value_it:e.value_it??``,value_ar:e.value_ar??``,value_en:e.value_en??``,hex:e.hex??``,sort_order:e.sort_order}))}));return{groups:r,variants:j((n.data??[]).map(e=>{let t=(e.variant_stock??[]).find(e=>e.market===`TN`);return{id:e.id,sku:e.sku??``,is_active:e.is_active,option_key:e.option_key??``,valueIds:(e.product_variant_options??[]).map(e=>e.value_id),quantity:t?Number(t.quantity):0}}),r)}}async function ie(e,t,n,r){let i=t.trim().slice(0,A);if(!i)throw Error(`Le nom du groupe est requis.`);let a=await d.from(`product_variants`).select(`id`,{count:`exact`,head:!0}).eq(`product_id`,e).not(`option_key`,`is`,null);if(a.error)throw Error(p(a.error));if((a.count??0)>0)throw Error(`Supprimez d'abord les variantes existantes : ajouter un groupe d'options change toutes les combinaisons.`);let{error:o}=await d.from(`product_option_groups`).insert({product_id:e,name_fr:i,kind:n,sort_order:r});if(o)throw Error(p(o))}async function P(e,t,n){let r=n.trim().slice(0,A);if(t===`name_fr`&&!r)throw Error(`Le nom du groupe est requis.`);if(t===`kind`&&r!==`text`&&r!==`color`)throw Error(`Type de groupe invalide.`);let i=t===`name_fr`||t===`kind`?r:r||null,{data:a,error:o}=await d.from(`product_option_groups`).update({[t]:i}).eq(`id`,e).select(`id`);if(o)throw Error(p(o));if(!a||a.length===0)throw Error(`Mise à jour refusée ou groupe introuvable.`)}async function ae(e){if(e.length===0)return;let{data:t,error:n}=await d.from(`product_variants`).delete().in(`id`,e).select(`id`);if(n)throw n.code===`23503`?Error(`Une variante est référencée par une commande ou un panier et ne peut pas être supprimée. Désactivez-la plutôt.`):Error(p(n));if(!t||t.length<e.length)throw Error(`Suppression refusée ou variante introuvable.`)}async function oe(e){if(e.length===0)return;let t=await d.from(`product_variant_options`).select(`variant_id`).in(`value_id`,e);if(t.error)throw Error(p(t.error));await ae(Array.from(new Set((t.data??[]).map(e=>e.variant_id))))}async function se(e){await oe(e.values.map(e=>e.id));let{data:t,error:n}=await d.from(`product_option_groups`).delete().eq(`id`,e.id).select(`id`);if(n)throw Error(p(n));if(!t||t.length===0)throw Error(`Suppression refusée ou groupe introuvable.`)}async function ce(e,t,n){let r=t.trim().slice(0,A);if(!r)throw Error(`La valeur est requise.`);if(e.values.some(e=>e.value_fr.trim().toLowerCase()===r.toLowerCase()))throw Error(`« ${r} » existe déjà dans ce groupe.`);if(n!==null&&!/^#[0-9a-fA-F]{6}$/.test(n))throw Error(`Code couleur invalide.`);let i=e.values.length?Math.max(...e.values.map(e=>e.sort_order))+1:0,{error:a}=await d.from(`product_option_values`).insert({group_id:e.id,value_fr:r,hex:n?n.toLowerCase():null,sort_order:i});if(a)throw Error(p(a))}async function F(e,t,n){let r=n.trim().slice(0,A);if(t===`value_fr`&&!r)throw Error(`La valeur est requise.`);if(t===`hex`&&r!==``&&!/^#[0-9a-fA-F]{6}$/.test(r))throw Error(`Code couleur invalide.`);let i=t===`value_fr`?r:t===`hex`?r?r.toLowerCase():null:r||null,{data:a,error:o}=await d.from(`product_option_values`).update({[t]:i}).eq(`id`,e).select(`id`);if(o)throw Error(p(o));if(!a||a.length===0)throw Error(`Mise à jour refusée ou valeur introuvable.`)}async function le(e){await oe([e.id]);let{data:t,error:n}=await d.from(`product_option_values`).delete().eq(`id`,e.id).select(`id`);if(n)throw Error(p(n));if(!t||t.length===0)throw Error(`Suppression refusée ou valeur introuvable.`)}async function I(e,t,n){let r=e.values.findIndex(e=>e.id===t),i=r+n,a=e.values[r],o=e.values[i];if(r<0||!a||!o)return;let s=[...e.values];s[r]=o,s[i]=a;let c=s.map((e,t)=>({v:e,k:t})).filter(({v:e,k:t})=>e.sort_order!==t),l=(await Promise.all(c.map(({v:e,k:t})=>d.from(`product_option_values`).update({sort_order:t}).eq(`id`,e.id)))).find(e=>e.error);if(l?.error)throw Error(p(l.error))}function ue(e){return e.every(e=>e.values.length>0)?e.reduce((e,t)=>e*t.values.length,1):0}async function de(e,t,n){for(let e of t)if(e.values.length===0)throw Error(`Le groupe « ${e.name_fr} » n'a aucune valeur.`);let r=[[]];for(let e of t)r=r.flatMap(t=>e.values.map(e=>[...t,e]));if(r.length>200)throw Error(`Trop de combinaisons (${r.length}). Maximum : 200.`);let i=e=>e.length===0?`default`:e.map(e=>e.id).sort().join(`|`),a=new Set(n.map(e=>e.option_key)),o=r.filter(e=>!a.has(i(e)));if(o.length===0)return 0;let s=new Map(t.map(e=>[e.id,e.kind])),c=o.map(t=>{let n=t.find(e=>s.get(e.group_id)===`color`),r=t.find(e=>s.get(e.group_id)!==`color`);return{product_id:e,option_key:i(t),is_active:!0,color:n?.value_fr??``,color_it:n?.value_it||null,color_ar:n?.value_ar||null,color_hex:n?.hex||null,size:r?.value_fr??``,stock:0}}),l=await d.from(`product_variants`).insert(c).select(`id, option_key`);if(l.error)throw l.error.code===`23505`?Error(`Certaines combinaisons existent déjà. Rechargez la page.`):Error(p(l.error));let u=l.data??[];try{let e=new Map(o.map(e=>[i(e),e])),t=[],n=[];for(let r of u){for(let n of e.get(r.option_key)??[])t.push({variant_id:r.id,value_id:n.id});n.push({variant_id:r.id,market:`TN`,quantity:0})}if(t.length){let e=await d.from(`product_variant_options`).insert(t);if(e.error)throw Error(p(e.error))}let r=await d.from(`variant_stock`).insert(n);if(r.error)throw Error(p(r.error))}catch(e){throw await d.from(`product_variants`).delete().in(`id`,u.map(e=>e.id)),e}return u.length}async function fe(e,t){let{data:n,error:r}=await d.from(`product_variants`).update({is_active:t}).eq(`id`,e).select(`id`);if(r)throw Error(p(r));if(!n||n.length===0)throw Error(`Mise à jour refusée ou variante introuvable.`)}async function pe(e,t){let n=t.trim().slice(0,A)||null,{data:r,error:i}=await d.from(`product_variants`).update({sku:n}).eq(`id`,e).select(`id`);if(i)throw i.code===`23505`?Error(`Cette référence (SKU) est déjà utilisée par une autre variante.`):Error(p(i));if(!r||r.length===0)throw Error(`Mise à jour refusée ou variante introuvable.`)}async function me(e){let t=new Date().toISOString(),n=[];for(let r of e){let e=r.quantity.trim(),i=e===``?0:/^\d+$/.test(e)?Number(e):NaN;if(!Number.isInteger(i)||i<0||i>1e6)throw Error(`La quantité doit être un entier positif ou nul.`);n.push({variant_id:r.variantId,market:`TN`,quantity:i,updated_at:t})}if(n.length===0)return;let{data:r,error:i}=await d.from(`variant_stock`).upsert(n,{onConflict:`variant_id,market`}).select(`variant_id`);if(i)throw Error(p(i));if(!r||r.length<n.length)throw Error(`Enregistrement refusé : droits insuffisants.`)}var he=1600,ge=.82,_e=.85,ve=26214400;function L(e,t,n){return new Promise(r=>e.toBlob(e=>r(e),t,n))}async function ye(e){try{return await createImageBitmap(e,{imageOrientation:`from-image`})}catch{return await createImageBitmap(e)}}async function be(e){if(e.size>ve)throw Error(`${e.name} : image trop lourde (25 Mo maximum).`);let t;try{t=await ye(e)}catch{return e}let n=Math.min(1,he/Math.max(t.width,t.height)),r=Math.max(1,Math.round(t.width*n)),i=Math.max(1,Math.round(t.height*n)),a=document.createElement(`canvas`);a.width=r,a.height=i;let o=a.getContext(`2d`);if(!o)return t.close(),e;o.drawImage(t,0,0,r,i),t.close();let s=await L(a,`image/webp`,ge);if((!s||s.type!==`image/webp`)&&(s=await L(a,`image/jpeg`,_e)),!s||n===1&&s.size>=e.size)return e;let c=s.type===`image/webp`?`webp`:`jpg`,l=e.name.replace(/\.[^.]+$/,``)||`image`;return new File([s],`${l}.${c}`,{type:s.type})}var R=n(),z=e=>e instanceof Error?e.message:`Erreur inconnue.`,B=`inline-flex h-8 w-8 items-center justify-center rounded-md border bg-card transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50`;function xe({productId:e}){let[t,n]=(0,k.useState)([]),[r,i]=(0,k.useState)(!!e),[a,o]=(0,k.useState)(!1),[l,u]=(0,k.useState)(null),d=(0,k.useRef)(null),[f,p]=(0,k.useState)([]);(0,k.useEffect)(()=>{if(!e)return;let t=!1;return N(e).then(e=>{t||p(e.groups.filter(e=>e.kind===`color`).flatMap(e=>e.values.map(e=>({id:e.id,name:e.value_fr}))))}).catch(()=>{}),()=>{t=!0}},[e]),(0,k.useEffect)(()=>{let t=!1;return e?(i(!0),v(e).then(e=>{t||n(e)}).catch(e=>{t||u(z(e))}).finally(()=>{t||i(!1)})):i(!1),()=>{t=!0}},[e]);let m=async()=>{if(e)try{n(await v(e))}catch(e){u(z(e))}},g=async e=>{o(!0),u(null);try{await e()}catch(e){u(z(e))}await m(),o(!1)};return e?(0,R.jsxs)(`div`,{className:`space-y-4`,children:[(0,R.jsxs)(`div`,{className:`flex flex-wrap items-center justify-between gap-3`,children:[(0,R.jsx)(`p`,{className:`text-sm text-muted-foreground`,children:`JPEG, PNG ou WebP. Les images sont enregistrées sur Google Drive. La première image est la principale.`}),(0,R.jsxs)(`button`,{type:`button`,disabled:a,onClick:()=>d.current?.click(),className:`inline-flex h-10 items-center gap-2 rounded-md border bg-card px-4 text-sm hover:bg-accent disabled:opacity-60`,children:[(0,R.jsx)(re,{className:`h-4 w-4`,"aria-hidden":!0}),` `,a?`Traitement…`:`Ajouter des images`]}),(0,R.jsx)(`input`,{ref:d,type:`file`,multiple:!0,accept:E.join(`,`),className:`sr-only`,tabIndex:-1,onChange:t=>{let n=Array.from(t.target.files??[]);t.target.value=``,!(!e||n.length===0)&&g(async()=>{let t=[];for(let r of n)try{await h(e,r.size>9437184?await be(r):r)}catch(n){try{await y(e,await be(r)),t.push(`${z(n)} L'image a \u00e9t\u00e9 enregistr\u00e9e dans Supabase \u00e0 la place.`)}catch(e){t.push(`${z(n)} | ${z(e)}`)}}if(t.length)throw Error(t.join(` `))})}})]}),l&&(0,R.jsx)(`div`,{role:`alert`,className:`rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive`,children:l}),r?(0,R.jsx)(`p`,{className:`text-sm text-muted-foreground`,children:`Chargement…`}):t.length===0?(0,R.jsx)(`p`,{className:`rounded-lg border border-dashed bg-card p-6 text-sm text-muted-foreground`,children:`Aucune image pour ce produit.`}):(0,R.jsx)(`ul`,{className:`grid grid-cols-2 gap-3 sm:grid-cols-3`,children:t.map((n,r)=>(0,R.jsxs)(`li`,{className:`overflow-hidden rounded-lg border bg-card`,children:[(0,R.jsxs)(`div`,{className:`relative aspect-square bg-placeholder`,children:[(0,R.jsx)(`img`,{src:n.url,alt:`Image ${r+1} du produit`,loading:`lazy`,className:`h-full w-full object-cover`}),n.is_primary&&(0,R.jsx)(`span`,{className:`absolute start-2 top-2 rounded bg-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground`,children:`Principale`})]}),f.length>0&&(0,R.jsx)(`div`,{className:`px-2 pt-2`,children:(0,R.jsxs)(`select`,{"aria-label":`Couleur de l'image`,className:`h-8 w-full rounded-md border border-input bg-card px-2 text-xs`,value:n.option_value_id??``,disabled:a,onChange:e=>void g(()=>S(n.id,e.target.value||null)),children:[(0,R.jsx)(`option`,{value:``,children:`Toutes les couleurs`}),f.map(e=>(0,R.jsx)(`option`,{value:e.id,children:e.name},e.id))]})}),(0,R.jsxs)(`div`,{className:`flex items-center justify-between gap-1 p-2`,children:[(0,R.jsxs)(`div`,{className:`flex gap-1`,children:[(0,R.jsx)(`button`,{type:`button`,className:B,disabled:a||r===0,"aria-label":`Déplacer avant`,onClick:()=>void g(()=>T(e,n.id,-1)),children:(0,R.jsx)(te,{className:`h-4 w-4`,"aria-hidden":!0})}),(0,R.jsx)(`button`,{type:`button`,className:B,disabled:a||r===t.length-1,"aria-label":`Déplacer après`,onClick:()=>void g(()=>T(e,n.id,1)),children:(0,R.jsx)(s,{className:`h-4 w-4`,"aria-hidden":!0})})]}),(0,R.jsxs)(`div`,{className:`flex gap-1`,children:[(0,R.jsx)(`button`,{type:`button`,className:B,disabled:a||n.is_primary,"aria-label":`Définir comme image principale`,onClick:()=>void g(()=>b(e,n.id)),children:(0,R.jsx)(ne,{className:`h-4 w-4`,"aria-hidden":!0})}),(0,R.jsx)(`button`,{type:`button`,className:`inline-flex h-8 w-8 items-center justify-center rounded-md border bg-card transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50 text-destructive`,disabled:a,"aria-label":`Supprimer l'image`,onClick:()=>{window.confirm(`Supprimer cette image ?`)&&g(()=>_(e,n))},children:(0,R.jsx)(c,{className:`h-4 w-4`,"aria-hidden":!0})})]})]})]},n.id))})]}):(0,R.jsxs)(`div`,{className:`rounded-lg border border-dashed bg-card p-6 text-sm`,children:[(0,R.jsx)(`p`,{className:`font-medium`,children:`Images du produit`}),(0,R.jsx)(`p`,{className:`mt-2 text-muted-foreground`,children:`Enregistrez d'abord le produit pour ajouter des images.`})]})}function Se(e,t){let n=e.match(/[^.!?\n]+[.!?]*\s*/g)??[e],r=[],i=``;for(let e of n){let n=e;for(;n.length>t;)i&&=(r.push(i),``),r.push(n.slice(0,t)),n=n.slice(t);(i+n).length>t?(r.push(i),i=n):i+=n}return i.trim()&&r.push(i),r}async function Ce(e,t,n=`fr`){let r=e.trim();if(!r)return``;let i=[];for(let e of Se(r,450)){let r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(e)}&langpair=${n}|${t}`);if(!r.ok)throw Error(`Traduction indisponible.`);let a=await r.json(),o=a.responseData?.translatedText;if(!o||Number(a.responseStatus)!==200)throw Error(`Traduction indisponible (limite journalière atteinte ?).`);i.push(o.trim())}return i.join(` `)}var V=[`fr`,`en`,`ar`,`it`];async function H(e){let t={...e},n=V.find(t=>e[t].trim());if(!n)return t;for(let r of V)t[r].trim()||(t[r]=await Ce(e[n],r,n));return t}var U=`h-10 w-full rounded-md border border-input bg-card px-3 text-sm`,W=`mb-1.5 block text-sm font-medium`,G=e=>e instanceof Error?e.message:`Erreur inconnue.`;function we({productId:e,isItaly:t}){let[n,r]=(0,k.useState)(null),[i,a]=(0,k.useState)(!1),[o,s]=(0,k.useState)(null),[c,l]=(0,k.useState)(null);(0,k.useEffect)(()=>{let t=!1;return r(null),O(e).then(e=>{t||r(e)}).catch(e=>{t||s(G(e))}),()=>{t=!0}},[e]);let u=(e,t)=>r(n=>n&&{...n,[e]:t}),[d,f]=(0,k.useState)(!1),p=async()=>{if(n){f(!0),s(null),l(null);try{let e=await H({fr:n.labelFr,en:n.labelEn,ar:n.labelAr,it:n.labelIt});r(t=>t&&{...t,labelFr:e.fr,labelEn:e.en,labelAr:e.ar,labelIt:e.it}),l(`Libellés traduits : vérifiez-les puis cliquez sur « Enregistrer le prix ».`)}catch(e){s(G(e))}finally{f(!1)}}},m=async()=>{if(n){a(!0),s(null),l(null);try{await D(e,n),l(`Prix enregistré.`)}catch(e){s(G(e))}finally{a(!1)}}};return n?(0,R.jsxs)(`div`,{className:`space-y-6`,children:[(0,R.jsx)(`p`,{className:`text-sm text-muted-foreground`,children:`Prix en dinars tunisiens (TND). Un prix supérieur à 0, avec « Actif » coché, met le produit en vente. Décochez « Actif » pour le retirer de la vente sans le supprimer. Ce prix est enregistré par le bouton ci-dessous, indépendamment du bouton « Enregistrer » du produit.`}),o&&(0,R.jsx)(`div`,{role:`alert`,className:`rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive`,children:o}),c&&(0,R.jsx)(`div`,{role:`status`,className:`rounded-md border bg-card p-3 text-sm`,children:c}),(0,R.jsxs)(`fieldset`,{className:`space-y-4 rounded-lg border bg-card p-4`,children:[(0,R.jsx)(`legend`,{className:`px-1 text-sm font-semibold`,children:`Tunisie (TND)`}),(0,R.jsxs)(`label`,{className:`flex items-center gap-2 text-sm`,children:[(0,R.jsx)(`input`,{type:`checkbox`,className:`h-4 w-4`,checked:n.active,onChange:e=>u(`active`,e.target.checked)}),`Actif`]}),t&&(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`price-eur`,className:W,children:`Prix SHEIN (EUR)`}),(0,R.jsx)(`input`,{id:`price-eur`,inputMode:`decimal`,className:U,value:n.sourceEur,onChange:e=>{let t=e.target.value;u(`sourceEur`,t);let n=Number(t.trim().replace(`,`,`.`));Number.isFinite(n)&&n>0&&(u(`price`,String(Math.round(n*4*100)/100)),u(`active`,!0))}}),(0,R.jsxs)(`p`,{className:`mt-1.5 text-xs text-muted-foreground`,children:[`Le prix en TND se calcule tout seul : 1 € = `,4,` TND. Vous pouvez le modifier ensuite. Ce prix SHEIN reste privé.`]})]}),(0,R.jsxs)(`div`,{className:`grid grid-cols-2 gap-3`,children:[(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`price-price`,className:W,children:`Prix (TND)`}),(0,R.jsx)(`input`,{id:`price-price`,inputMode:`decimal`,className:U,value:n.price,onChange:e=>{let t=e.target.value;u(`price`,t),u(`active`,Number(t.trim().replace(`,`,`.`))>0)}})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`price-orig`,className:W,children:`Prix barré (optionnel)`}),(0,R.jsx)(`input`,{id:`price-orig`,inputMode:`decimal`,className:U,value:n.originalPrice,onChange:e=>u(`originalPrice`,e.target.value)})]})]}),(0,R.jsxs)(`div`,{className:`grid grid-cols-2 gap-3`,children:[(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`price-ps`,className:W,children:`Début de la promotion`}),(0,R.jsx)(`input`,{id:`price-ps`,type:`datetime-local`,className:U,value:n.promoStart,onChange:e=>u(`promoStart`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`price-pe`,className:W,children:`Fin de la promotion`}),(0,R.jsx)(`input`,{id:`price-pe`,type:`datetime-local`,className:U,value:n.promoEnd,onChange:e=>u(`promoEnd`,e.target.value)})]})]}),(0,R.jsxs)(`div`,{className:`grid gap-3 sm:grid-cols-4`,children:[(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`price-lf`,className:W,children:`Libellé promo (FR)`}),(0,R.jsx)(`input`,{id:`price-lf`,className:U,maxLength:120,value:n.labelFr,onChange:e=>u(`labelFr`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`price-le`,className:W,children:`Libellé promo (EN)`}),(0,R.jsx)(`input`,{id:`price-le`,className:U,maxLength:120,value:n.labelEn,onChange:e=>u(`labelEn`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`price-li`,className:W,children:`Libellé promo (IT)`}),(0,R.jsx)(`input`,{id:`price-li`,className:U,maxLength:120,value:n.labelIt,onChange:e=>u(`labelIt`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`price-la`,className:W,children:`Libellé promo (AR)`}),(0,R.jsx)(`input`,{id:`price-la`,className:U,dir:`rtl`,maxLength:120,value:n.labelAr,onChange:e=>u(`labelAr`,e.target.value)})]})]}),(0,R.jsx)(`button`,{type:`button`,onClick:()=>void p(),disabled:d,className:`inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:opacity-50`,children:d?`Traduction…`:`Traduire le libellé`})]}),(0,R.jsx)(`div`,{className:`flex justify-end`,children:(0,R.jsx)(`button`,{type:`button`,onClick:()=>void m(),disabled:i,className:`inline-flex h-10 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60`,children:i?`Enregistrement…`:`Enregistrer le prix`})})]}):o?(0,R.jsx)(`div`,{role:`alert`,className:`rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive`,children:o}):(0,R.jsx)(`p`,{className:`text-sm text-muted-foreground`,children:`Chargement…`})}var Te=e=>e instanceof Error?e.message:`Erreur inconnue.`,Ee=`h-10 w-full rounded-md border border-input bg-card px-3 text-sm`,De=`h-9 rounded-md border border-input bg-card px-2 text-sm`,K=`inline-flex h-9 items-center gap-1 rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50`,Oe=`inline-flex h-9 w-9 items-center justify-center rounded-md border bg-card transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50`,ke=e=>{e.key===`Enter`&&(e.preventDefault(),e.currentTarget.blur())};function q(e){let{value:t,onCommit:n,label:r,required:i,dir:a,className:o}=e,[s,c]=(0,k.useState)(t);return(0,k.useEffect)(()=>{c(t)},[t]),(0,R.jsx)(`input`,{"aria-label":r,placeholder:r,dir:a,maxLength:60,className:o??Ee,value:s,onChange:e=>c(e.target.value),onKeyDown:ke,onBlur:()=>{if(i&&s.trim()===``){c(t);return}s.trim()!==t.trim()&&n(s)}})}function Ae({value:e,disabled:t,onCommit:n}){let[r,i]=(0,k.useState)(e),a=(0,k.useRef)(void 0);return(0,k.useEffect)(()=>{i(e)},[e]),(0,k.useEffect)(()=>()=>{clearTimeout(a.current)},[]),(0,R.jsx)(`input`,{type:`color`,"aria-label":`Couleur`,value:r,disabled:t,className:`h-9 w-12 cursor-pointer rounded border bg-card p-1`,onChange:e=>{let t=e.target.value;i(t),clearTimeout(a.current),a.current=setTimeout(()=>n(t),500)}})}function je({kind:e,disabled:t,onAdd:n}){let[r,i]=(0,k.useState)(``),[a,o]=(0,k.useState)(`#000000`),s=()=>{r.trim()&&(n(r,e===`color`?a:null),i(``))};return(0,R.jsxs)(`div`,{className:`flex flex-wrap items-center gap-2`,children:[e===`color`&&(0,R.jsx)(`input`,{type:`color`,"aria-label":`Couleur de la nouvelle valeur`,value:a,onChange:e=>o(e.target.value),className:`h-9 w-12 cursor-pointer rounded border bg-card p-1`}),(0,R.jsx)(`input`,{"aria-label":`Nouvelle valeur (français)`,placeholder:e===`color`?`Nouvelle couleur (FR)`:`Nouvelle valeur (FR)`,maxLength:60,value:r,className:`h-9 rounded-md border border-input bg-card px-2 text-sm w-56`,onChange:e=>i(e.target.value),onKeyDown:e=>{e.key===`Enter`&&(e.preventDefault(),s())}}),(0,R.jsxs)(`button`,{type:`button`,className:K,disabled:t||!r.trim(),onClick:s,children:[(0,R.jsx)(m,{className:`h-3.5 w-3.5`,"aria-hidden":!0}),` Ajouter la valeur`]})]})}async function Me(e){let t=0;for(let n of e){let e={fr:n.name_fr,en:n.name_en,ar:n.name_ar,it:n.name_it},r=await H(e);for(let i of V)!e[i].trim()&&r[i]&&(await P(n.id,`name_${i}`,r[i]),t++);for(let e of n.values){let n={fr:e.value_fr,en:e.value_en,ar:e.value_ar,it:e.value_it},r=await H(n);for(let i of V)!n[i].trim()&&r[i]&&(await F(e.id,`value_${i}`,r[i]),t++)}}return t}function Ne({productId:e}){let[t,n]=(0,k.useState)(null),[r,i]=(0,k.useState)(!!e),[s,l]=(0,k.useState)(!1),[u,d]=(0,k.useState)(null),[f,p]=(0,k.useState)(null),[h,g]=(0,k.useState)(0),[_,v]=(0,k.useState)(``),[y,b]=(0,k.useState)(`text`);(0,k.useEffect)(()=>{let t=!1;return e?N(e).then(e=>{t||n(e)}).catch(e=>{t||d(Te(e))}).finally(()=>{t||i(!1)}):i(!1),()=>{t=!0}},[e,h]);let x=async(e,t)=>{l(!0),d(null),p(null);try{await e(),t&&p(t)}catch(e){d(Te(e))}g(e=>e+1),l(!1)};if(!e)return(0,R.jsxs)(`div`,{className:`rounded-lg border border-dashed bg-card p-6 text-sm`,children:[(0,R.jsx)(`p`,{className:`font-medium`,children:`Options et variantes`}),(0,R.jsx)(`p`,{className:`mt-2 text-muted-foreground`,children:`Enregistrez d'abord le produit pour définir ses options.`})]});if(r)return(0,R.jsx)(`p`,{className:`text-sm text-muted-foreground`,children:`Chargement…`});let S=t?.groups??[],C=t?.variants??[],w=ue(S),T=S.length?Math.max(...S.map(e=>e.sort_order))+1:0;return(0,R.jsxs)(`div`,{className:`space-y-8`,children:[(0,R.jsx)(`p`,{className:`text-sm text-muted-foreground`,children:`Créez vos groupes d'options librement (Couleur, Taille, Pointure, Contenance, Matière…). Les modifications sont enregistrées automatiquement. Un produit sans option aura une seule variante.`}),u&&(0,R.jsx)(`div`,{role:`alert`,className:`rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive`,children:u}),f&&(0,R.jsx)(`div`,{role:`status`,className:`rounded-md border bg-card p-3 text-sm`,children:f}),(0,R.jsx)(`div`,{children:(0,R.jsx)(`button`,{type:`button`,className:K,disabled:s||S.length===0,onClick:()=>void x(async()=>{let e=await Me(S);p(e===0?`Rien à traduire.`:e+` traduction(s) ajoutée(s). Vérifiez-les.`)}),children:`Traduire (FR / EN / AR / IT)`})}),(0,R.jsxs)(`section`,{className:`space-y-4`,"aria-label":`Groupes d'options`,children:[S.map(e=>(0,R.jsxs)(`fieldset`,{className:`space-y-4 rounded-lg border bg-card p-4`,children:[(0,R.jsx)(`legend`,{className:`px-1 text-sm font-semibold`,children:e.name_fr}),(0,R.jsxs)(`div`,{className:`grid gap-2 sm:grid-cols-5`,children:[(0,R.jsx)(q,{label:`Nom (FR)`,required:!0,value:e.name_fr,onCommit:t=>void x(()=>P(e.id,`name_fr`,t))}),(0,R.jsx)(q,{label:`Nom (EN)`,value:e.name_en,onCommit:t=>void x(()=>P(e.id,`name_en`,t))}),(0,R.jsx)(q,{label:`Nom (IT)`,value:e.name_it,onCommit:t=>void x(()=>P(e.id,`name_it`,t))}),(0,R.jsx)(q,{label:`Nom (AR)`,dir:`rtl`,value:e.name_ar,onCommit:t=>void x(()=>P(e.id,`name_ar`,t))}),(0,R.jsxs)(`select`,{"aria-label":`Type du groupe`,className:Ee,value:e.kind,disabled:s,onChange:t=>void x(()=>P(e.id,`kind`,t.target.value)),children:[(0,R.jsx)(`option`,{value:`text`,children:`Texte (taille, matière…)`}),(0,R.jsx)(`option`,{value:`color`,children:`Couleur (avec code HEX)`})]})]}),(0,R.jsx)(`ul`,{className:`space-y-2`,children:e.values.map((t,n)=>(0,R.jsxs)(`li`,{className:`flex flex-wrap items-center gap-2`,children:[e.kind===`color`&&(0,R.jsx)(Ae,{value:t.hex||`#000000`,disabled:s,onCommit:e=>void x(()=>F(t.id,`hex`,e))}),(0,R.jsx)(q,{label:`Valeur (FR)`,required:!0,value:t.value_fr,className:`h-9 rounded-md border border-input bg-card px-2 text-sm w-40`,onCommit:e=>void x(()=>F(t.id,`value_fr`,e))}),(0,R.jsx)(q,{label:`Valeur (EN)`,value:t.value_en,className:`h-9 rounded-md border border-input bg-card px-2 text-sm w-40`,onCommit:e=>void x(()=>F(t.id,`value_en`,e))}),(0,R.jsx)(q,{label:`Valeur (IT)`,value:t.value_it,className:`h-9 rounded-md border border-input bg-card px-2 text-sm w-40`,onCommit:e=>void x(()=>F(t.id,`value_it`,e))}),(0,R.jsx)(q,{label:`Valeur (AR)`,dir:`rtl`,value:t.value_ar,className:`h-9 rounded-md border border-input bg-card px-2 text-sm w-40`,onCommit:e=>void x(()=>F(t.id,`value_ar`,e))}),(0,R.jsx)(`button`,{type:`button`,className:Oe,disabled:s||n===0,"aria-label":`Monter la valeur`,onClick:()=>void x(()=>I(e,t.id,-1)),children:(0,R.jsx)(o,{className:`h-4 w-4`,"aria-hidden":!0})}),(0,R.jsx)(`button`,{type:`button`,className:Oe,disabled:s||n===e.values.length-1,"aria-label":`Descendre la valeur`,onClick:()=>void x(()=>I(e,t.id,1)),children:(0,R.jsx)(a,{className:`h-4 w-4`,"aria-hidden":!0})}),(0,R.jsx)(`button`,{type:`button`,className:`inline-flex h-9 w-9 items-center justify-center rounded-md border bg-card transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50 text-destructive`,disabled:s,"aria-label":`Supprimer la valeur`,onClick:()=>{window.confirm(`Supprimer « ${t.value_fr} » et les variantes qui l'utilisent ?`)&&x(()=>le(t))},children:(0,R.jsx)(c,{className:`h-4 w-4`,"aria-hidden":!0})})]},t.id))}),(0,R.jsxs)(`div`,{className:`flex flex-wrap items-center justify-between gap-3 border-t pt-3`,children:[(0,R.jsx)(je,{kind:e.kind,disabled:s,onAdd:(t,n)=>void x(()=>ce(e,t,n))}),(0,R.jsxs)(`button`,{type:`button`,className:`inline-flex h-9 items-center gap-1 rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50 text-destructive`,disabled:s,onClick:()=>{window.confirm(`Supprimer le groupe « ${e.name_fr} » et toutes les variantes ?`)&&x(()=>se(e))},children:[(0,R.jsx)(c,{className:`h-3.5 w-3.5`,"aria-hidden":!0}),` Supprimer le groupe`]})]})]},e.id)),(0,R.jsxs)(`div`,{className:`flex flex-wrap items-center gap-2 rounded-lg border border-dashed bg-card p-4`,children:[(0,R.jsx)(`input`,{"aria-label":`Nom du nouveau groupe (français)`,placeholder:`Nouveau groupe (ex. Couleur, Taille)`,maxLength:60,value:_,className:`h-9 rounded-md border border-input bg-card px-2 text-sm w-64`,onChange:e=>v(e.target.value),onKeyDown:t=>{if(t.key===`Enter`){if(t.preventDefault(),!_.trim())return;x(()=>ie(e,_,y,T)),v(``)}}}),(0,R.jsxs)(`select`,{"aria-label":`Type du nouveau groupe`,className:De,value:y,onChange:e=>b(e.target.value===`color`?`color`:`text`),children:[(0,R.jsx)(`option`,{value:`text`,children:`Texte`}),(0,R.jsx)(`option`,{value:`color`,children:`Couleur (HEX)`})]}),(0,R.jsxs)(`button`,{type:`button`,className:K,disabled:s||!_.trim(),onClick:()=>{x(()=>ie(e,_,y,T)),v(``)},children:[(0,R.jsx)(m,{className:`h-3.5 w-3.5`,"aria-hidden":!0}),` Ajouter un groupe`]})]})]}),(0,R.jsxs)(`section`,{className:`space-y-4`,"aria-label":`Variantes`,children:[(0,R.jsxs)(`div`,{className:`flex flex-wrap items-center justify-between gap-3`,children:[(0,R.jsxs)(`div`,{children:[(0,R.jsxs)(`h3`,{className:`text-sm font-semibold`,children:[`Variantes (`,C.length,`)`]}),(0,R.jsx)(`p`,{className:`text-xs text-muted-foreground`,children:S.length===0?`Produit sans option : une variante unique sera créée.`:w===0?`Chaque groupe doit avoir au moins une valeur.`:`${w} combinaison${w>1?`s`:``} possible${w>1?`s`:``}.`})]}),(0,R.jsx)(`button`,{type:`button`,className:K,disabled:s||w===0,onClick:()=>void x(async()=>{let t=await de(e,S,C);p(t===0?`Toutes les combinaisons existent déjà.`:`${t} variante${t>1?`s`:``} créée${t>1?`s`:``}.`)}),children:C.length?`Ajouter les combinaisons manquantes`:`Générer les variantes`})]}),C.length>0&&(0,R.jsx)(`div`,{className:`overflow-x-auto rounded-lg border bg-card`,children:(0,R.jsxs)(`table`,{className:`w-full text-sm`,children:[(0,R.jsx)(`thead`,{className:`text-left text-xs uppercase text-muted-foreground`,children:(0,R.jsxs)(`tr`,{children:[(0,R.jsx)(`th`,{className:`px-4 py-3`,children:`Variante`}),(0,R.jsx)(`th`,{className:`px-4 py-3`,children:`Référence (SKU)`}),(0,R.jsx)(`th`,{className:`px-4 py-3`,children:`Active`}),(0,R.jsx)(`th`,{className:`px-4 py-3`,children:(0,R.jsx)(`span`,{className:`sr-only`,children:`Actions`})})]})}),(0,R.jsx)(`tbody`,{children:C.map(e=>(0,R.jsxs)(`tr`,{className:`border-t align-middle`,children:[(0,R.jsx)(`td`,{className:`px-4 py-3 font-medium`,children:M(e,S)}),(0,R.jsx)(`td`,{className:`px-4 py-3`,children:(0,R.jsx)(q,{label:`SKU`,value:e.sku,className:`h-9 rounded-md border border-input bg-card px-2 text-sm w-44`,onCommit:t=>void x(()=>pe(e.id,t))})}),(0,R.jsx)(`td`,{className:`px-4 py-3`,children:(0,R.jsx)(`input`,{type:`checkbox`,className:`h-4 w-4`,"aria-label":`Variante active`,checked:e.is_active,disabled:s,onChange:t=>void x(()=>fe(e.id,t.target.checked))})}),(0,R.jsx)(`td`,{className:`px-4 py-3`,children:(0,R.jsx)(`button`,{type:`button`,className:`inline-flex h-9 w-9 items-center justify-center rounded-md border bg-card transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50 text-destructive`,disabled:s,"aria-label":`Supprimer la variante`,onClick:()=>{window.confirm(`Supprimer cette variante ?`)&&x(()=>ae([e.id]))},children:(0,R.jsx)(c,{className:`h-4 w-4`,"aria-hidden":!0})})})]},e.id))})]})})]})]})}var Pe=e=>e instanceof Error?e.message:`Erreur inconnue.`,Fe=`h-9 w-28 rounded-md border border-input bg-card px-2 text-sm`,Ie=e=>{e.key===`Enter`&&e.preventDefault()};function Le({productId:e}){let[t,n]=(0,k.useState)(null),[r,i]=(0,k.useState)({}),[a,o]=(0,k.useState)(!!e),[s,c]=(0,k.useState)(!1),[l,u]=(0,k.useState)(null),[d,f]=(0,k.useState)(null);if((0,k.useEffect)(()=>{let t=!1;return e?N(e).then(e=>{if(t)return;n(e);let r={};for(let t of e.variants)r[t.id]=String(t.quantity);i(r)}).catch(e=>{t||u(Pe(e))}).finally(()=>{t||o(!1)}):o(!1),()=>{t=!0}},[e]),!e)return(0,R.jsxs)(`div`,{className:`rounded-lg border border-dashed bg-card p-6 text-sm`,children:[(0,R.jsx)(`p`,{className:`font-medium`,children:`Stock`}),(0,R.jsx)(`p`,{className:`mt-2 text-muted-foreground`,children:`Enregistrez d'abord le produit, puis créez ses variantes.`})]});if(a)return(0,R.jsx)(`p`,{className:`text-sm text-muted-foreground`,children:`Chargement…`});let p=t?.groups??[],m=t?.variants??[];if(m.length===0)return(0,R.jsxs)(`div`,{className:`rounded-lg border border-dashed bg-card p-6 text-sm`,children:[(0,R.jsx)(`p`,{className:`font-medium`,children:`Aucune variante`}),(0,R.jsx)(`p`,{className:`mt-2 text-muted-foreground`,children:`Le stock se gère par variante. Allez dans « Options et variantes » et cliquez sur « Générer les variantes ».`})]});let h=async()=>{c(!0),u(null),f(null);try{await me(m.map(e=>({variantId:e.id,quantity:r[e.id]??String(e.quantity)}))),f(`Stock enregistré.`)}catch(e){u(Pe(e))}finally{c(!1)}};return(0,R.jsxs)(`div`,{className:`space-y-4`,children:[(0,R.jsx)(`p`,{className:`text-sm text-muted-foreground`,children:`Stock indépendant par variante. Les clients ne voient jamais la quantité exacte, seulement la disponibilité.`}),l&&(0,R.jsx)(`div`,{role:`alert`,className:`rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive`,children:l}),d&&(0,R.jsx)(`div`,{role:`status`,className:`rounded-md border bg-card p-3 text-sm`,children:d}),(0,R.jsx)(`div`,{className:`overflow-x-auto rounded-lg border bg-card`,children:(0,R.jsxs)(`table`,{className:`w-full text-sm`,children:[(0,R.jsx)(`thead`,{className:`text-left text-xs uppercase text-muted-foreground`,children:(0,R.jsxs)(`tr`,{children:[(0,R.jsx)(`th`,{className:`px-4 py-3`,children:`Variante`}),(0,R.jsx)(`th`,{className:`px-4 py-3`,children:`Stock`})]})}),(0,R.jsx)(`tbody`,{children:m.map(e=>{let t=r[e.id]??String(e.quantity);return(0,R.jsxs)(`tr`,{className:`border-t align-middle`,children:[(0,R.jsxs)(`td`,{className:`px-4 py-3 font-medium`,children:[M(e,p),!e.is_active&&(0,R.jsx)(`span`,{className:`ms-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground`,children:`Inactive`})]}),(0,R.jsx)(`td`,{className:`px-4 py-3`,children:(0,R.jsx)(`input`,{inputMode:`numeric`,"aria-label":`Stock ${M(e,p)}`,className:Fe,value:t,onKeyDown:Ie,onChange:t=>{let n=t.target.value;i(t=>({...t,[e.id]:n}))}})})]},e.id)})})]})}),(0,R.jsx)(`div`,{className:`flex justify-end`,children:(0,R.jsx)(`button`,{type:`button`,onClick:()=>void h(),disabled:s,className:`inline-flex h-10 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60`,children:s?`Enregistrement…`:`Enregistrer le stock`})})]})}var J=[{id:`general`,label:`Informations générales`},{id:`images`,label:`Images du produit`},{id:`prices`,label:`Prix et marchés`},{id:`options`,label:`Options et variantes`},{id:`stock`,label:`Stock`},{id:`publication`,label:`Publication`}],Y=`h-10 w-full rounded-md border border-input bg-card px-3 text-sm`,X=`min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm`,Z=`mb-1.5 block text-sm font-medium`,Q=e=>e instanceof Error?e.message:`Erreur inconnue.`,$={draft:{title:`Brouillon`,help:`Non visible pour les clients.`},published:{title:`Publié`,help:`Visible dans la boutique si sa catégorie est visible.`},hidden:{title:`Masqué`,help:`Retiré de la boutique, conservé dans l'administration.`}};function Re({title:e,children:t}){return(0,R.jsxs)(`div`,{className:`rounded-lg border border-dashed bg-card p-6 text-sm`,children:[(0,R.jsx)(`p`,{className:`font-medium`,children:e}),(0,R.jsx)(`div`,{className:`mt-2 text-muted-foreground`,children:t})]})}function ze({productId:e}){let t=(0,k.useId)(),n=l(),[i,a]=(0,k.useState)(ee),[o,s]=(0,k.useState)([]),[c,d]=(0,k.useState)(`general`),[p,m]=(0,k.useState)(!0),[h,_]=(0,k.useState)(!1),[v,y]=(0,k.useState)(null),[b,S]=(0,k.useState)(null),T=!!e;(0,k.useEffect)(()=>{let t=!1;return(async()=>{try{let[n,r]=await Promise.all([w(),e?g(e):Promise.resolve(null)]);if(t)return;s(n),r&&a(r)}catch(e){t||y(Q(e))}finally{t||m(!1)}})(),()=>{t=!0}},[e]);let E=(e,t)=>a(n=>({...n,[e]:t})),[D,O]=(0,k.useState)(!1),te=async()=>{O(!0),y(null),S(null);try{let e=await H({fr:i.nameFr,en:i.nameEn,ar:i.nameAr,it:i.nameIt});if(!e.fr.trim())throw Error(`Écrivez d'abord le nom dans une langue.`);let t=await H({fr:i.descriptionFr,en:i.descriptionEn,ar:i.descriptionAr,it:i.descriptionIt});a({...i,nameFr:e.fr,nameEn:e.en,nameAr:e.ar,nameIt:e.it,descriptionFr:t.fr,descriptionEn:t.en,descriptionAr:t.ar,descriptionIt:t.it}),S(`Traductions ajoutées : vérifiez-les puis cliquez sur Enregistrer.`)}catch(e){y(Q(e))}finally{O(!1)}},ne=(e,n)=>{let r=n;if(e.key===`ArrowRight`)r=(n+1)%J.length;else if(e.key===`ArrowLeft`)r=(n-1+J.length)%J.length;else return;e.preventDefault();let i=J[r];i&&(d(i.id),document.getElementById(`${t}-tab-${i.id}`)?.focus())},re=async t=>{t.preventDefault(),_(!0),y(null),S(null);try{if(e)await x(e,i),S(`Produit enregistré.`);else{let e=await C(i);await n({to:`/admin/products/$productId`,params:{productId:e}})}}catch(e){let t=Q(e);y(t),/nom en français|catégorie est requise|origine du produit/i.test(t)?d(`general`):/prix/i.test(t)&&d(`prices`)}finally{_(!1)}},A=f(i.shipDate||void 0,i.deliveryDaysMin.trim()===``?void 0:Number(i.deliveryDaysMin),i.deliveryDaysMax.trim()===``?void 0:Number(i.deliveryDaysMax)),j=A?u(A,`fr`):``;return(0,R.jsxs)(`div`,{className:`min-h-screen bg-surface`,children:[(0,R.jsxs)(`header`,{className:`flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4`,children:[(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`h1`,{className:`text-xl font-display`,children:T?`Modifier le produit`:`Ajouter un produit`}),(0,R.jsx)(r,{to:`/admin/products`,className:`text-xs text-muted-foreground underline underline-offset-4`,children:`Retour à la liste`})]}),T&&i.status===`published`&&e&&(0,R.jsx)(r,{to:`/product/$slug`,params:{slug:e},target:`_blank`,rel:`noreferrer`,className:`text-sm underline underline-offset-4`,children:`Voir sur la boutique`})]}),(0,R.jsx)(`main`,{className:`container-page max-w-3xl py-8`,children:p?(0,R.jsx)(`p`,{className:`text-sm text-muted-foreground`,children:`Chargement…`}):(0,R.jsxs)(`form`,{onSubmit:re,noValidate:!0,children:[(0,R.jsx)(`div`,{role:`tablist`,"aria-label":`Sections du produit`,className:`mb-6 flex flex-wrap gap-1 border-b`,children:J.map((e,n)=>(0,R.jsx)(`button`,{type:`button`,role:`tab`,id:`${t}-tab-${e.id}`,"aria-selected":c===e.id,"aria-controls":`${t}-panel`,tabIndex:c===e.id?0:-1,onClick:()=>d(e.id),onKeyDown:e=>ne(e,n),className:`-mb-px border-b-2 px-3 py-2 text-sm transition `+(c===e.id?`border-primary font-medium text-foreground`:`border-transparent text-muted-foreground hover:text-foreground`),children:e.label},e.id))}),v&&(0,R.jsx)(`div`,{role:`alert`,className:`mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive`,children:v}),b&&(0,R.jsx)(`div`,{role:`status`,className:`mb-4 rounded-md border bg-card p-3 text-sm`,children:b}),(0,R.jsxs)(`div`,{role:`tabpanel`,id:`${t}-panel`,"aria-labelledby":`${t}-tab-${c}`,className:`space-y-6`,children:[c===`general`&&(0,R.jsxs)(R.Fragment,{children:[(0,R.jsxs)(`fieldset`,{className:`space-y-3`,children:[(0,R.jsx)(`legend`,{className:`mb-2 text-sm font-semibold`,children:`Nom du produit`}),(0,R.jsx)(`button`,{type:`button`,onClick:()=>void te(),disabled:D,className:`inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:opacity-50`,children:D?`Traduction…`:`Traduire le nom et la description`}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-nfr`,className:Z,children:`Français *`}),(0,R.jsx)(`input`,{id:`${t}-nfr`,className:Y,value:i.nameFr,maxLength:200,onChange:e=>E(`nameFr`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-nen`,className:Z,children:`Anglais`}),(0,R.jsx)(`input`,{id:`${t}-nen`,className:Y,value:i.nameEn,maxLength:200,onChange:e=>E(`nameEn`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-nit`,className:Z,children:`Italien`}),(0,R.jsx)(`input`,{id:`${t}-nit`,className:Y,value:i.nameIt,maxLength:200,onChange:e=>E(`nameIt`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-nar`,className:Z,children:`Arabe`}),(0,R.jsx)(`input`,{id:`${t}-nar`,className:Y,dir:`rtl`,value:i.nameAr,maxLength:200,onChange:e=>E(`nameAr`,e.target.value)})]})]}),(0,R.jsxs)(`fieldset`,{className:`space-y-3`,children:[(0,R.jsx)(`legend`,{className:`mb-2 text-sm font-semibold`,children:`Description`}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-dfr`,className:Z,children:`Français`}),(0,R.jsx)(`textarea`,{id:`${t}-dfr`,className:X,value:i.descriptionFr,onChange:e=>E(`descriptionFr`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-den`,className:Z,children:`Anglais`}),(0,R.jsx)(`textarea`,{id:`${t}-den`,className:X,value:i.descriptionEn,onChange:e=>E(`descriptionEn`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-dit`,className:Z,children:`Italien`}),(0,R.jsx)(`textarea`,{id:`${t}-dit`,className:X,value:i.descriptionIt,onChange:e=>E(`descriptionIt`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-dar`,className:Z,children:`Arabe`}),(0,R.jsx)(`textarea`,{id:`${t}-dar`,className:X,dir:`rtl`,value:i.descriptionAr,onChange:e=>E(`descriptionAr`,e.target.value)})]})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-cat`,className:Z,children:`Catégorie *`}),(0,R.jsxs)(`select`,{id:`${t}-cat`,className:Y,value:i.categoryId,onChange:e=>E(`categoryId`,e.target.value),children:[(0,R.jsx)(`option`,{value:``,children:`Choisir une catégorie…`}),o.map(e=>(0,R.jsxs)(`option`,{value:e.id,children:[e.name_fr,e.is_active?``:` (masquée)`]},e.id))]}),o.find(e=>e.id===i.categoryId&&!e.is_active)&&(0,R.jsx)(`p`,{className:`mt-1.5 text-xs text-muted-foreground`,children:`Cette catégorie est masquée : le produit n'est pas visible publiquement tant qu'elle l'est.`})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-origin`,className:Z,children:`Origine du produit *`}),(0,R.jsxs)(`select`,{id:`${t}-origin`,className:Y,value:i.origin,onChange:e=>E(`origin`,e.target.value),children:[(0,R.jsx)(`option`,{value:``,children:`Choisir l'origine…`}),(0,R.jsx)(`option`,{value:`tunisia`,children:`Tunisie`}),(0,R.jsx)(`option`,{value:`italy`,children:`Italie`})]}),(0,R.jsx)(`p`,{className:`mt-1.5 text-xs text-muted-foreground`,children:`L'origine n'affecte ni le prix ni la livraison : tous les produits sont vendus et livrés en Tunisie.`})]}),i.origin===`italy`&&(0,R.jsxs)(`fieldset`,{className:`space-y-3 rounded-lg border bg-card p-4`,children:[(0,R.jsx)(`legend`,{className:`px-1 text-sm font-semibold`,children:`Produit d'Italie (SHEIN)`}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:t+`-src`,className:Z,children:`Lien SHEIN`}),(0,R.jsx)(`input`,{id:t+`-src`,type:`url`,className:Y,placeholder:`https://it.shein.com/…`,maxLength:500,value:i.sourceUrl,onChange:e=>E(`sourceUrl`,e.target.value)}),(0,R.jsx)(`p`,{className:`mt-1.5 text-xs text-muted-foreground`,children:`Visible uniquement dans l'administration. Le prix SHEIN se saisit dans l'onglet Prix et marchés.`})]}),(0,R.jsxs)(`div`,{className:`grid gap-3 sm:grid-cols-3`,children:[(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:t+`-ship`,className:Z,children:`Date d'envoi vers la Tunisie`}),(0,R.jsx)(`input`,{id:t+`-ship`,type:`date`,className:Y,value:i.shipDate,onChange:e=>E(`shipDate`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:t+`-dmin`,className:Z,children:`Délai min (jours)`}),(0,R.jsx)(`input`,{id:t+`-dmin`,inputMode:`numeric`,className:Y,value:i.deliveryDaysMin,onChange:e=>E(`deliveryDaysMin`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:t+`-dmax`,className:Z,children:`Délai max (jours)`}),(0,R.jsx)(`input`,{id:t+`-dmax`,inputMode:`numeric`,className:Y,value:i.deliveryDaysMax,onChange:e=>E(`deliveryDaysMax`,e.target.value)})]})]}),(0,R.jsxs)(`p`,{className:`text-xs text-muted-foreground`,children:[`Les jours comptent à partir de la date d'envoi (ou d'aujourd'hui si elle est passée). Livraison estimée affichée au client : `,(0,R.jsx)(`strong`,{children:j||`—`})]})]})]}),c===`images`&&(0,R.jsx)(xe,{productId:e}),c===`prices`&&(0,R.jsx)(R.Fragment,{children:e?(0,R.jsx)(we,{productId:e,isItaly:i.origin===`italy`}):(0,R.jsxs)(R.Fragment,{children:[(0,R.jsx)(Re,{title:`Prix en dinars tunisiens (TND)`,children:`Un seul prix en TND pour toute la boutique. Après l'enregistrement du produit, l'onglet Prix permet de définir la promotion (dates et libellés FR/IT/AR).`}),(0,R.jsxs)(`fieldset`,{className:`space-y-3 rounded-lg border bg-card p-4`,children:[(0,R.jsx)(`legend`,{className:`px-1 text-sm font-semibold`,children:`Prix provisoire`}),(0,R.jsxs)(`div`,{className:`grid grid-cols-2 gap-3`,children:[(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-price`,className:Z,children:`Prix`}),(0,R.jsx)(`input`,{id:`${t}-price`,inputMode:`decimal`,className:Y,value:i.price,onChange:e=>E(`price`,e.target.value)})]}),(0,R.jsxs)(`div`,{children:[(0,R.jsx)(`label`,{htmlFor:`${t}-orig`,className:Z,children:`Prix barré (optionnel)`}),(0,R.jsx)(`input`,{id:`${t}-orig`,inputMode:`decimal`,className:Y,value:i.originalPrice,onChange:e=>E(`originalPrice`,e.target.value)})]})]})]})]})}),c===`options`&&(0,R.jsx)(Ne,{productId:e}),c===`stock`&&(0,R.jsx)(Le,{productId:e}),c===`publication`&&(0,R.jsxs)(R.Fragment,{children:[(0,R.jsxs)(`fieldset`,{className:`space-y-2`,children:[(0,R.jsx)(`legend`,{className:`mb-2 text-sm font-semibold`,children:`Statut`}),Object.keys($).map(e=>(0,R.jsxs)(`label`,{className:`flex items-start gap-3 rounded-md border bg-card p-3 text-sm`,children:[(0,R.jsx)(`input`,{type:`radio`,name:`${t}-status`,className:`mt-1`,checked:i.status===e,onChange:()=>E(`status`,e)}),(0,R.jsxs)(`span`,{children:[(0,R.jsx)(`span`,{className:`block font-medium`,children:$[e].title}),(0,R.jsx)(`span`,{className:`text-muted-foreground`,children:$[e].help})]})]},e))]}),(0,R.jsxs)(`label`,{className:`flex items-center gap-2 text-sm`,children:[(0,R.jsx)(`input`,{type:`checkbox`,className:`h-4 w-4`,checked:i.isFeatured,onChange:e=>E(`isFeatured`,e.target.checked)}),`Produit mis en avant`]})]})]}),(0,R.jsxs)(`div`,{className:`mt-8 flex items-center justify-end gap-3 border-t pt-4`,children:[(0,R.jsx)(r,{to:`/admin/products`,className:`inline-flex h-10 items-center rounded-md border px-4 text-sm hover:bg-accent`,children:`Annuler`}),(0,R.jsx)(`button`,{type:`submit`,disabled:h,className:`inline-flex h-10 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60`,children:h?`Enregistrement…`:T?`Enregistrer`:`Créer le produit`})]})]})})]})}export{ze as t};
+
+
+===== E:\artyfam\.output\public\assets\products-admin-FHXJreFT.js =====
+
+import{i as e,n as t,r as n,t as r}from"./image-source-BNRuLnFc.js";import{o as i,s as a}from"./index-DQnDTF0c.js";var o=`product-images`,s=[`image/jpeg`,`image/png`,`image/webp`],c={"image/jpeg":`jpg`,"image/png":`png`,"image/webp":`webp`};function l(t){return e(t,e=>i.storage.from(o).getPublicUrl(e).data.publicUrl)}function u(e){return s.includes(e.type)?e.size>5242880?`« ${e.name} » dépasse 5 Mo.`:null:`« ${e.name} » : format refusé (JPEG, PNG ou WebP uniquement).`}async function d(e){let{data:t,error:n}=await i.from(`product_images`).select(`id, product_id, storage_path, sort_order, is_primary, option_value_id`).eq(`product_id`,e).order(`sort_order`,{ascending:!0}).order(`created_at`,{ascending:!0});if(n)throw Error(a(n));return(t??[]).map(e=>({...e,url:l(e.storage_path)}))}async function f(e,t){let n=u(t);if(n)throw Error(n);let r=await d(e),s=`products/${e}/${[...crypto.getRandomValues(new Uint8Array(16))].map(e=>e.toString(16).padStart(2,`0`)).join(``)}.${c[t.type]??`jpg`}`,l=await i.storage.from(o).upload(s,t,{contentType:t.type,cacheControl:`31536000`,upsert:!1});if(l.error){let e=l.error.message;throw/row-level security|unauthorized|not allowed/i.test(e)?Error(`Téléversement refusé : vérifiez que vous êtes connecté en administrateur.`):Error(e)}let f=r.length?Math.max(...r.map(e=>e.sort_order))+1:0,{error:p}=await i.from(`product_images`).insert({product_id:e,storage_path:s,sort_order:f,is_primary:r.length===0});if(p)throw await i.storage.from(o).remove([s]),Error(a(p))}async function p(e,t){let{data:n,error:r}=await i.from(`product_images`).update({option_value_id:t}).eq(`id`,e).select(`id`);if(r)throw Error(a(r));if(!n||n.length===0)throw Error(`Mise à jour refusée ou image introuvable.`)}async function m(e,t){let n=await i.from(`product_images`).update({is_primary:!1}).eq(`product_id`,e).eq(`is_primary`,!0);if(n.error)throw Error(a(n.error));let{data:r,error:o}=await i.from(`product_images`).update({is_primary:!0}).eq(`id`,t).select(`id`);if(o)throw Error(a(o));if(!r||r.length===0)throw Error(`Mise à jour refusée ou image introuvable.`)}async function h(e,t,n){let r=await d(e),o=r.findIndex(e=>e.id===t),s=o+n,c=r[o],l=r[s];if(o<0||!c||!l)return;let u=[...r];u[o]=l,u[s]=c;let f=u.map((e,t)=>({img:e,k:t})).filter(({img:e,k:t})=>e.sort_order!==t),p=(await Promise.all(f.map(({img:e,k:t})=>i.from(`product_images`).update({sort_order:t}).eq(`id`,e.id)))).find(e=>e.error);if(p?.error)throw Error(a(p.error))}async function g(e,n){let{data:r,error:s}=await i.from(`product_images`).delete().eq(`id`,n.id).select(`id`);if(s)throw Error(a(s));if(!r||r.length===0)throw Error(`Suppression refusée ou image introuvable.`);if(t(n.storage_path)||await i.storage.from(o).remove([n.storage_path]),n.is_primary){let t=(await d(e))[0];t&&await m(e,t.id)}}async function _(e,t){let o=n(t);if(!o)throw Error(`Lien Google Drive invalide. Collez le lien d'un fichier (pas d'un dossier).`);let s=await d(e),c=`${r}${o}`;if(s.some(e=>e.storage_path===c))throw Error(`Cette image est déjà ajoutée.`);let l=s.length?Math.max(...s.map(e=>e.sort_order))+1:0,{error:u}=await i.from(`product_images`).insert({product_id:e,storage_path:c,sort_order:l,is_primary:s.length===0});if(u)throw Error(a(u))}async function v(e,t){let n=new FormData;n.append(`file`,t);let{data:r,error:a}=await i.functions.invoke(`smart-task`,{body:n});if(a){let e=`Envoi vers Google Drive impossible (${a.name}).`;try{let t=a.context;if(t instanceof Response){let n=await t.text(),r=n.slice(0,200);try{let e=JSON.parse(n);r=e?.error??e?.message??r}catch{}e=`Google Drive : HTTP ${t.status} ${r}`}else a.message&&(e=`Google Drive : ${a.message}`)}catch{}throw Error(e)}let o=r?.id;if(!o)throw Error(`Google Drive : réponse invalide.`);await _(e,o)}var y={nameFr:``,nameIt:``,nameAr:``,nameEn:``,descriptionFr:``,descriptionIt:``,descriptionAr:``,descriptionEn:``,categoryId:``,origin:``,status:`draft`,isFeatured:!1,sourceUrl:``,shipDate:``,deliveryDaysMin:``,deliveryDaysMax:``,price:``,originalPrice:``},b=`id, name_fr, name_it, name_ar, name_en, description_fr, description_it, description_ar, description_en, price, original_price, category_id, origin, status, is_featured, ship_date, delivery_days_min, delivery_days_max`;function x(e){return e.replace(/[,()*%_\\"']/g,` `).replace(/\s+/g,` `).trim().slice(0,80)}function S(e){let t=e??[],n=t.find(e=>e.is_primary)??[...t].sort((e,t)=>e.sort_order-t.sort_order)[0];return n?l(n.storage_path):null}async function C(e){let t=(Math.max(1,e.page)-1)*20,n=i.from(`products`).select(`id, name_fr, status, price, original_price, category_id, is_featured, created_at, product_variants(count), product_images(storage_path, is_primary, sort_order)`,{count:`exact`}).order(`created_at`,{ascending:!1}).range(t,t+20-1),r=x(e.search);r&&(n=n.or(`name_fr.ilike.%${r}%,name_it.ilike.%${r}%,name_ar.ilike.%${r}%,name_en.ilike.%${r}%`)),e.status!==`all`&&(n=n.eq(`status`,e.status)),e.categoryId!==`all`&&(n=n.eq(`category_id`,e.categoryId)),e.origin&&e.origin!==`all`&&(n=n.eq(`origin`,e.origin));let{data:o,error:s,count:c}=await n;if(s){if(s.code===`PGRST103`)return{rows:[],total:c??0};throw Error(a(s))}let l=(o??[]).map(e=>({id:e.id,name_fr:e.name_fr,status:e.status,price:Number(e.price),original_price:e.original_price===null?null:Number(e.original_price),category_id:e.category_id,is_featured:e.is_featured,created_at:e.created_at,variantCount:e.product_variants?.[0]?.count??0,imageUrl:S(e.product_images)}));return{rows:l,total:c??l.length}}async function w(){let{data:e,error:t}=await i.from(`categories`).select(`id, name_fr, is_active`).order(`sort_order`,{ascending:!0});if(t)throw Error(a(t));return e??[]}function T(e){let t=e.nameFr.trim();if(!t)throw Error(`Le nom en français est requis.`);if(t.length>200)throw Error(`Le nom est trop long (200 caractères maximum).`);if(!e.categoryId)throw Error(`La catégorie est requise.`);if(e.origin!==`tunisia`&&e.origin!==`italy`)throw Error(`L'origine du produit (Tunisie ou Italie) est requise.`);let n=e=>Number(e.trim().replace(`,`,`.`)),r=e.price.trim()===``?0:n(e.price);if(!Number.isFinite(r)||r<0)throw Error(`Le prix doit être un nombre positif ou nul.`);let i=null;if(e.originalPrice.trim()!==``&&(i=n(e.originalPrice),!Number.isFinite(i)||i<r))throw Error(`Le prix barré doit être supérieur ou égal au prix.`);if(e.status===`published`&&r<=0)throw Error(`Définissez un prix supérieur à 0 avant de publier.`);let a=(e,t)=>{let n=e.trim();if(n===``)return null;let r=Number(n);if(!Number.isInteger(r)||r<0||r>365)throw Error(t+` : entier entre 0 et 365.`);return r},o=a(e.deliveryDaysMin,`Délai minimum`),s=a(e.deliveryDaysMax,`Délai maximum`);if(o!==null&&s!==null&&s<o)throw Error(`Le délai maximum doit être supérieur ou égal au minimum.`);let c=e.shipDate.trim();if(c!==``&&!/^\d{4}-\d{2}-\d{2}$/.test(c))throw Error(`Date d'envoi invalide.`);let l=e.sourceUrl.trim();if(l!==``&&!/^https?:\/\//i.test(l))throw Error(`Le lien SHEIN doit commencer par http:// ou https://.`);let u=(e,t)=>e.trim().slice(0,t)||null;return{name_fr:t,name_it:u(e.nameIt,200),name_ar:u(e.nameAr,200),name_en:u(e.nameEn,200),description_fr:u(e.descriptionFr,5e3),description_it:u(e.descriptionIt,5e3),description_ar:u(e.descriptionAr,5e3),description_en:u(e.descriptionEn,5e3),category_id:e.categoryId,origin:e.origin,status:e.status,is_featured:e.isFeatured,ship_date:c||null,delivery_days_min:o,delivery_days_max:s,price:r,original_price:i,market:`TN`}}function E(e){return{nameFr:e.name_fr,nameIt:e.name_it??``,nameAr:e.name_ar??``,nameEn:e.name_en??``,descriptionFr:e.description_fr??``,descriptionIt:e.description_it??``,descriptionAr:e.description_ar??``,descriptionEn:e.description_en??``,categoryId:e.category_id??``,origin:e.origin,status:e.status,isFeatured:e.is_featured,sourceUrl:``,shipDate:e.ship_date??``,deliveryDaysMin:e.delivery_days_min===null?``:String(e.delivery_days_min),deliveryDaysMax:e.delivery_days_max===null?``:String(e.delivery_days_max),price:String(Number(e.price)),originalPrice:e.original_price===null?``:String(Number(e.original_price))}}async function D(e){let{data:t,error:n}=await i.from(`products`).select(b).eq(`id`,e).maybeSingle();if(n)throw Error(a(n));if(!t)throw Error(`Produit introuvable.`);let r=E(t),o=await i.from(`product_sources`).select(`source_url`).eq(`product_id`,e).maybeSingle();if(o.error)throw Error(a(o.error));return r.sourceUrl=o.data?.source_url??``,r}async function O(e){let{data:t,error:n}=await i.from(`products`).insert(T(e)).select(`id`).single();if(n)throw Error(a(n));let r=t.id;return e.sourceUrl.trim()&&await N(r,e.sourceUrl),r}async function k(e,t){let n=await i.from(`products`).select(`price, original_price`).eq(`id`,e).maybeSingle();if(n.error)throw Error(a(n.error));if(!n.data)throw Error(`Produit introuvable.`);let r=n.data,o=T({...t,price:String(Number(r.price)),originalPrice:r.original_price===null?``:String(Number(r.original_price))});delete o.price,delete o.original_price,delete o.market;let s={...o,updated_at:new Date().toISOString()},{data:c,error:l}=await i.from(`products`).update(s).eq(`id`,e).select(`id`);if(l)throw Error(a(l));if(!c||c.length===0)throw Error(`Mise à jour refusée ou produit introuvable.`);await N(e,t.sourceUrl)}async function A(e,t){let{data:n,error:r}=await i.from(`products`).update({status:t,updated_at:new Date().toISOString()}).eq(`id`,e).select(`id`);if(r)throw Error(a(r));if(!n||n.length===0)throw Error(`Mise à jour refusée ou produit introuvable.`)}async function j(e){let t=await D(e);return O({...t,nameFr:`${t.nameFr} (copie)`.slice(0,200),status:`draft`,isFeatured:!1})}async function M(e){let{data:t,error:n}=await i.from(`products`).delete().eq(`id`,e).select(`id`);if(n)throw n.code===`23503`?Error(`Ce produit est référencé par une commande ou un panier et ne peut pas être supprimé. Masquez-le plutôt.`):Error(a(n));if(!t||t.length===0)throw Error(`Suppression refusée ou produit introuvable.`)}async function N(e,t){let n=t.trim();if(n){let{error:t}=await i.from(`product_sources`).upsert({product_id:e,source_url:n,updated_at:new Date().toISOString()},{onConflict:`product_id`});if(t)throw Error(a(t))}else{let{error:t}=await i.from(`product_sources`).update({source_url:null}).eq(`product_id`,e);if(t)throw Error(a(t))}}export{v as _,D as a,A as c,g as d,d as f,f as g,m as h,j as i,k as l,p as m,O as n,w as o,h as p,M as r,C as s,y as t,s as u};
+
+
+===== E:\artyfam\src\components\admin\ProductForm.tsx =====
+
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import {
+  EMPTY_PRODUCT,
+  createProduct,
+  getProduct,
+  listCategoryOptions,
+  updateProduct,
+  type CategoryOption,
+  type ProductFormValues,
+  type ProductStatus,
+} from "@/integrations/supabase/products-admin";
+import { ProductImages } from "./ProductImages";
+import { fillTranslations } from "@/lib/translate";
+import { deliveryWindow, formatDeliveryWindow } from "@/lib/shop";
+import { PricesPanel } from "./PricesPanel";
+import { ProductOptions } from "./ProductOptions";
+import { StockPanel } from "./StockPanel";
+import { SheinImport } from "./SheinImport";
+
+const TABS = [
+  { id: "general", label: "Informations générales" },
+  { id: "images", label: "Images du produit" },
+  { id: "prices", label: "Prix et marchés" },
+  { id: "options", label: "Options et variantes" },
+  { id: "stock", label: "Stock" },
+  { id: "publication", label: "Publication" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+const inputCls = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm";
+const areaCls = "min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm";
+const labelCls = "mb-1.5 block text-sm font-medium";
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
+
+const STATUS_LABELS: Record<ProductStatus, { title: string; help: string }> = {
+  draft: { title: "Brouillon", help: "Non visible pour les clients." },
+  published: { title: "Publié", help: "Visible dans la boutique si sa catégorie est visible." },
+  hidden: { title: "Masqué", help: "Retiré de la boutique, conservé dans l'administration." },
+};
+
+function Upcoming({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-dashed bg-card p-6 text-sm">
+      <p className="font-medium">{title}</p>
+      <div className="mt-2 text-muted-foreground">{children}</div>
+    </div>
+  );
+}
+
+export function ProductForm({ productId }: { productId?: string | undefined }) {
+  const uid = useId();
+  const navigate = useNavigate();
+  const [values, setValues] = useState<ProductFormValues>(EMPTY_PRODUCT);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [tab, setTab] = useState<TabId>("general");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const editing = Boolean(productId);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [cats, product] = await Promise.all([
+          listCategoryOptions(),
+          productId ? getProduct(productId) : Promise.resolve(null),
+        ]);
+        if (cancelled) return;
+        setCategories(cats);
+        if (product) setValues(product);
+      } catch (e) {
+        if (!cancelled) setError(errMsg(e));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [productId]);
+
+  const set = <K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) =>
+    setValues((v) => ({ ...v, [key]: value }));
+
+  const [translating, setTranslating] = useState(false);
+  const autoTranslate = async () => {
+    setTranslating(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const name = await fillTranslations({ fr: values.nameFr, en: values.nameEn, ar: values.nameAr, it: values.nameIt });
+      if (!name.fr.trim()) throw new Error("Écrivez d'abord le nom dans une langue.");
+      const desc = await fillTranslations({
+        fr: values.descriptionFr, en: values.descriptionEn, ar: values.descriptionAr, it: values.descriptionIt,
+      });
+      setValues({
+        ...values,
+        nameFr: name.fr, nameEn: name.en, nameAr: name.ar, nameIt: name.it,
+        descriptionFr: desc.fr, descriptionEn: desc.en, descriptionAr: desc.ar, descriptionIt: desc.it,
+      });
+      setNotice("Traductions ajoutées : vérifiez-les puis cliquez sur Enregistrer.");
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    let n = i;
+    if (e.key === "ArrowRight") n = (i + 1) % TABS.length;
+    else if (e.key === "ArrowLeft") n = (i - 1 + TABS.length) % TABS.length;
+    else return;
+    e.preventDefault();
+    const next = TABS[n];
+    if (next) {
+      setTab(next.id);
+      document.getElementById(`${uid}-tab-${next.id}`)?.focus();
+    }
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      if (productId) {
+        await updateProduct(productId, values);
+        setNotice("Produit enregistré.");
+      } else {
+        const id = await createProduct(values);
+        await navigate({ to: "/admin/products/$productId", params: { productId: id } });
+      }
+    } catch (err) {
+      const message = errMsg(err);
+      setError(message);
+      if (/nom en français|catégorie est requise|origine du produit/i.test(message)) setTab("general");
+      else if (/prix/i.test(message)) setTab("prices");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const estimateWindow = deliveryWindow(
+    values.shipDate || undefined,
+    values.deliveryDaysMin.trim() === "" ? undefined : Number(values.deliveryDaysMin),
+    values.deliveryDaysMax.trim() === "" ? undefined : Number(values.deliveryDaysMax),
+  );
+  const estimate = estimateWindow ? formatDeliveryWindow(estimateWindow, "fr") : "";
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
+        <div>
+          <h1 className="text-xl font-display">{editing ? "Modifier le produit" : "Ajouter un produit"}</h1>
+          <Link to="/admin/products" className="text-xs text-muted-foreground underline underline-offset-4">Retour à la liste</Link>
+        </div>
+        {editing && values.status === "published" && productId && (
+          <Link to="/product/$slug" params={{ slug: productId }} target="_blank" rel="noreferrer"
+            className="text-sm underline underline-offset-4">Voir sur la boutique</Link>
+        )}
+      </header>
+
+      <main className="container-page max-w-3xl py-8">
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : (
+          <form onSubmit={submit} noValidate>
+            <div role="tablist" aria-label="Sections du produit" className="mb-6 flex flex-wrap gap-1 border-b">
+              {TABS.map((t, i) => (
+                <button key={t.id} type="button" role="tab" id={`${uid}-tab-${t.id}`}
+                  aria-selected={tab === t.id} aria-controls={`${uid}-panel`} tabIndex={tab === t.id ? 0 : -1}
+                  onClick={() => setTab(t.id)} onKeyDown={(e) => onTabKey(e, i)}
+                  className={"-mb-px border-b-2 px-3 py-2 text-sm transition " +
+                    (tab === t.id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+            {notice && <div role="status" className="mb-4 rounded-md border bg-card p-3 text-sm">{notice}</div>}
+
+            <div role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${tab}`} className="space-y-6">
+              {tab === "general" && (
+                <>
+                  <fieldset className="space-y-3">
+                    <legend className="mb-2 text-sm font-semibold">Nom du produit</legend>
+                    <button type="button" onClick={() => void autoTranslate()} disabled={translating}
+                      className="inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:opacity-50">
+                      {translating ? "Traduction…" : "Traduire le nom et la description"}
+                    </button>
+                    <div>
+                      <label htmlFor={`${uid}-nfr`} className={labelCls}>Français *</label>
+                      <input id={`${uid}-nfr`} className={inputCls} value={values.nameFr} maxLength={200} onChange={(e) => set("nameFr", e.target.value)} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${uid}-nen`} className={labelCls}>Anglais</label>
+                      <input id={`${uid}-nen`} className={inputCls} value={values.nameEn} maxLength={200} onChange={(e) => set("nameEn", e.target.value)} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${uid}-nit`} className={labelCls}>Italien</label>
+                      <input id={`${uid}-nit`} className={inputCls} value={values.nameIt} maxLength={200} onChange={(e) => set("nameIt", e.target.value)} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${uid}-nar`} className={labelCls}>Arabe</label>
+                      <input id={`${uid}-nar`} className={inputCls} dir="rtl" value={values.nameAr} maxLength={200} onChange={(e) => set("nameAr", e.target.value)} />
+                    </div>
+                  </fieldset>
+                  <fieldset className="space-y-3">
+                    <legend className="mb-2 text-sm font-semibold">Description</legend>
+                    <div>
+                      <label htmlFor={`${uid}-dfr`} className={labelCls}>Français</label>
+                      <textarea id={`${uid}-dfr`} className={areaCls} value={values.descriptionFr} onChange={(e) => set("descriptionFr", e.target.value)} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${uid}-den`} className={labelCls}>Anglais</label>
+                      <textarea id={`${uid}-den`} className={areaCls} value={values.descriptionEn} onChange={(e) => set("descriptionEn", e.target.value)} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${uid}-dit`} className={labelCls}>Italien</label>
+                      <textarea id={`${uid}-dit`} className={areaCls} value={values.descriptionIt} onChange={(e) => set("descriptionIt", e.target.value)} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${uid}-dar`} className={labelCls}>Arabe</label>
+                      <textarea id={`${uid}-dar`} className={areaCls} dir="rtl" value={values.descriptionAr} onChange={(e) => set("descriptionAr", e.target.value)} />
+                    </div>
+                  </fieldset>
+                  <div>
+                    <label htmlFor={`${uid}-cat`} className={labelCls}>Catégorie *</label>
+                    <select id={`${uid}-cat`} className={inputCls} value={values.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
+                      <option value="">Choisir une catégorie…</option>
+                      {categories.map((c) => <option key={c.id} value={c.id}>{c.name_fr}{c.is_active ? "" : " (masquée)"}</option>)}
+                    </select>
+                    {categories.find((c) => c.id === values.categoryId && !c.is_active) && (
+                      <p className="mt-1.5 text-xs text-muted-foreground">Cette catégorie est masquée : le produit n'est pas visible publiquement tant qu'elle l'est.</p>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor={`${uid}-origin`} className={labelCls}>Origine du produit *</label>
+                    <select id={`${uid}-origin`} className={inputCls} value={values.origin}
+                      onChange={(e) => set("origin", e.target.value as ProductFormValues["origin"])}>
+                      <option value="">Choisir l'origine…</option>
+                      <option value="tunisia">Tunisie</option>
+                      <option value="italy">Italie</option>
+                    </select>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      L'origine n'affecte ni le prix ni la livraison : tous les produits sont vendus et livrés en Tunisie.
+                    </p>
+                  </div>
+                {values.origin === "italy" && (
+                  <fieldset className="space-y-3 rounded-lg border bg-card p-4">
+                    <legend className="px-1 text-sm font-semibold">Produit d'Italie (SHEIN)</legend>
+                    <div>
+                      <label htmlFor={uid + "-src"} className={labelCls}>Lien SHEIN</label>
+                      <input id={uid + "-src"} type="url" className={inputCls} placeholder="https://it.shein.com/…" maxLength={500}
+                        value={values.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} />
+                      <p className="mt-1.5 text-xs text-muted-foreground">Visible uniquement dans l'administration. Le prix SHEIN se saisit dans l'onglet Prix et marchés.</p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div>
+                        <label htmlFor={uid + "-ship"} className={labelCls}>Date d'envoi vers la Tunisie</label>
+                        <input id={uid + "-ship"} type="date" className={inputCls} value={values.shipDate} onChange={(e) => set("shipDate", e.target.value)} />
+                      </div>
+                      <div>
+                        <label htmlFor={uid + "-dmin"} className={labelCls}>Délai min (jours)</label>
+                        <input id={uid + "-dmin"} inputMode="numeric" className={inputCls} value={values.deliveryDaysMin} onChange={(e) => set("deliveryDaysMin", e.target.value)} />
+                      </div>
+                      <div>
+                        <label htmlFor={uid + "-dmax"} className={labelCls}>Délai max (jours)</label>
+                        <input id={uid + "-dmax"} inputMode="numeric" className={inputCls} value={values.deliveryDaysMax} onChange={(e) => set("deliveryDaysMax", e.target.value)} />
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Les jours comptent à partir de la date d'envoi (ou d'aujourd'hui si elle est passée). Livraison estimée affichée au client : <strong>{estimate || "—"}</strong>
+                    </p>
+                  </fieldset>
+                )}
+                </>
+              )}
+
+              {tab === "images" && <ProductImages productId={productId} />}
+
+              {tab === "prices" && (
+                <>
+                  {productId ? <PricesPanel productId={productId} isItaly={values.origin === "italy"} /> : (<><Upcoming title="Prix en dinars tunisiens (TND)">
+                    Un seul prix en TND pour toute la boutique. Après l'enregistrement du produit, l'onglet Prix permet de définir la promotion (dates et libellés FR/IT/AR).
+                  </Upcoming>
+                  <fieldset className="space-y-3 rounded-lg border bg-card p-4">
+                    <legend className="px-1 text-sm font-semibold">Prix provisoire</legend>
+<SheinImport
+  productId={productId}
+  url={values.sourceUrl}
+  onDelivery={(min, max) =>
+    setValues((v) => ({ ...v, deliveryDaysMin: String(min), deliveryDaysMax: String(max) }))
+  }
+/>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label htmlFor={`${uid}-price`} className={labelCls}>Prix</label>
+                        <input id={`${uid}-price`} inputMode="decimal" className={inputCls} value={values.price} onChange={(e) => set("price", e.target.value)} />
+                      </div>
+                      <div>
+                        <label htmlFor={`${uid}-orig`} className={labelCls}>Prix barré (optionnel)</label>
+                        <input id={`${uid}-orig`} inputMode="decimal" className={inputCls} value={values.originalPrice} onChange={(e) => set("originalPrice", e.target.value)} />
+                      </div>
+                    </div>
+                  </fieldset></>)}
+                </>
+              )}
+
+              {tab === "options" && <ProductOptions productId={productId} />}
+
+              {tab === "stock" && <StockPanel productId={productId} />}
+
+              {tab === "publication" && (
+                <>
+                  <fieldset className="space-y-2">
+                    <legend className="mb-2 text-sm font-semibold">Statut</legend>
+                    {(Object.keys(STATUS_LABELS) as ProductStatus[]).map((s) => (
+                      <label key={s} className="flex items-start gap-3 rounded-md border bg-card p-3 text-sm">
+                        <input type="radio" name={`${uid}-status`} className="mt-1" checked={values.status === s} onChange={() => set("status", s)} />
+                        <span>
+                          <span className="block font-medium">{STATUS_LABELS[s].title}</span>
+                          <span className="text-muted-foreground">{STATUS_LABELS[s].help}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" className="h-4 w-4" checked={values.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} />
+                    Produit mis en avant
+                  </label>
+                </>
+              )}
+            </div>
+
+            <div className="mt-8 flex items-center justify-end gap-3 border-t pt-4">
+              <Link to="/admin/products" className="inline-flex h-10 items-center rounded-md border px-4 text-sm hover:bg-accent">Annuler</Link>
+              <button type="submit" disabled={saving}
+                className="inline-flex h-10 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60">
+                {saving ? "Enregistrement…" : editing ? "Enregistrer" : "Créer le produit"}
+              </button>
+            </div>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}
+
+
+===== E:\artyfam\src\components\admin\SheinImport.tsx =====
+
+import { useState } from "react";
+import { loadOptions, saveStock } from "@/integrations/supabase/product-options-admin";
+import { daysFromToday, fetchShein, planStock, type SheinResult, type StockPlan } from "@/lib/shein-import";
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
+
+export function SheinImport({
+  productId, url, onDelivery,
+}: {
+  productId?: string | undefined;
+  url: string;
+  onDelivery: (min: number, max: number) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [lines, setLines] = useState<string[]>([]);
+  const [plan, setPlan] = useState<StockPlan | null>(null);
+  const [raw, setRaw] = useState<SheinResult | null>(null);
+
+  const run = async () => {
+    setBusy(true); setError(null); setLines([]); setPlan(null); setRaw(null);
+    try {
+      const res = await fetchShein(url.trim());
+      setRaw(res);
+      const out: string[] = [];
+
+      if (res.delivery) {
+        const min = daysFromToday(res.delivery.from);
+        const max = Math.max(min, daysFromToday(res.delivery.to));
+        onDelivery(min, max);
+        out.push(`Livraison SHEIN ${res.delivery.from} → ${res.delivery.to} : délai min ${min} j, max ${max} j. Cliquez sur « Enregistrer » du produit pour les garder.`);
+      } else {
+        out.push("Délai non trouvé : saisissez-le à la main.");
+      }
+
+      if (!productId) {
+        out.push("Enregistrez d'abord le produit pour importer le stock.");
+      } else {
+        const data = await loadOptions(productId);
+        if (data.variants.length === 0) {
+          out.push("Aucune variante : créez les options puis « Générer les variantes », puis relancez.");
+        } else {
+          const p = planStock(data, res);
+          if (p.entries.length > 0) await saveStock(p.entries);
+          setPlan(p);
+          out.push(`Stock mis à jour pour ${p.entries.length} variante(s). Produit : ${p.inStock ? "EN STOCK" : "HORS STOCK"}.`);
+        }
+      }
+      setLines([...out, ...res.warnings]);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <button type="button" onClick={() => void run()} disabled={busy || !url.trim()}
+        className="inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:opacity-50">
+        {busy ? "Récupération…" : "Récupérer depuis SHEIN"}
+      </button>
+      {error && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">{error}</div>}
+      {lines.length > 0 && (
+        <ul className="space-y-1 rounded-md border bg-card p-3 text-xs">
+          {lines.map((l, i) => <li key={i}>{l}</li>)}
+          {plan?.unmatched.map((u, i) => <li key={"u" + i} className="text-muted-foreground">⚠ {u} (non modifié)</li>)}
+        </ul>
+      )}
+      {raw && (
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Détails techniques</summary>
+          <pre className="mt-2 max-h-64 overflow-auto rounded-md border bg-card p-2">{JSON.stringify(raw, null, 2)}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
+
+
+===== E:\artyfam\src\integrations\supabase\products-admin.ts =====
+
+// Browser-side product administration (Checkpoint D: general block).
+// Rights are enforced by the database (RLS "admin manage products"), never by this file.
+import { db, describeDbError } from "./admin-db";
+import { publicUrl } from "./product-images-admin";
+import { MARKET_CODE } from "./product-prices-admin";
+
+export type ProductStatus = "draft" | "published" | "hidden";
+export type ProductOrigin = "tunisia" | "italy";
+export const PAGE_SIZE = 20;
+
+export interface ProductListRow {
+  id: string;
+  name_fr: string;
+  status: ProductStatus;
+  price: number;
+  original_price: number | null;
+  category_id: string | null;
+  is_featured: boolean;
+  created_at: string;
+  variantCount: number;
+  imageUrl: string | null;
+}
+
+export interface ProductListQuery {
+  page: number;
+  search: string;
+  status: ProductStatus | "all";
+  categoryId: string;
+  origin?: ProductOrigin | "all";
+}
+
+export interface ProductListResult {
+  rows: ProductListRow[];
+  total: number;
+}
+
+export interface ProductFormValues {
+  nameFr: string;
+  nameIt: string;
+  nameAr: string;
+  nameEn: string;
+  descriptionFr: string;
+  descriptionIt: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  categoryId: string;
+  origin: ProductOrigin | "";
+  status: ProductStatus;
+  isFeatured: boolean;
+  sourceUrl: string;
+  shipDate: string;
+  deliveryDaysMin: string;
+  deliveryDaysMax: string;
+  // Provisional legacy fields, replaced by per-market pricing in a later checkpoint.
+  price: string;
+  originalPrice: string;
+}
+
+export const EMPTY_PRODUCT: ProductFormValues = {
+  nameFr: "", nameIt: "", nameAr: "", nameEn: "",
+  descriptionFr: "", descriptionIt: "", descriptionAr: "", descriptionEn: "",
+  categoryId: "", origin: "", status: "draft", isFeatured: false,
+  sourceUrl: "", shipDate: "", deliveryDaysMin: "", deliveryDaysMax: "",
+  price: "", originalPrice: "",
+};
+
+export interface CategoryOption {
+  id: string;
+  name_fr: string;
+  is_active: boolean;
+}
+
+interface RawListRow {
+  id: string;
+  name_fr: string;
+  status: ProductStatus;
+  price: number;
+  original_price: number | null;
+  category_id: string | null;
+  is_featured: boolean;
+  created_at: string;
+  product_variants: { count: number }[] | null;
+  product_images: { storage_path: string; is_primary: boolean; sort_order: number }[] | null;
+}
+
+interface RawProduct {
+  id: string;
+  name_fr: string;
+  name_it: string | null;
+  name_ar: string | null;
+  name_en: string | null;
+  description_fr: string | null;
+  description_it: string | null;
+  description_ar: string | null;
+  description_en: string | null;
+  price: number;
+  original_price: number | null;
+  category_id: string | null;
+  origin: ProductOrigin;
+  status: ProductStatus;
+  is_featured: boolean;
+  ship_date: string | null;
+  delivery_days_min: number | null;
+  delivery_days_max: number | null;
+}
+
+const PRODUCT_COLUMNS =
+  "id, name_fr, name_it, name_ar, name_en, description_fr, description_it, description_ar, description_en, price, original_price, category_id, origin, status, is_featured, ship_date, delivery_days_min, delivery_days_max";
+
+function sanitizeSearch(raw: string): string {
+  return raw.replace(/[,()*%_\\"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+}
+
+function pickThumb(imgs: RawListRow["product_images"]): string | null {
+  const list = imgs ?? [];
+  const main = list.find((i) => i.is_primary) ?? [...list].sort((a, b) => a.sort_order - b.sort_order)[0];
+  return main ? publicUrl(main.storage_path) : null;
+}
+
+export async function listProducts(q: ProductListQuery): Promise<ProductListResult> {
+  const from = (Math.max(1, q.page) - 1) * PAGE_SIZE;
+  let query = db
+    .from("products")
+    .select(
+      "id, name_fr, status, price, original_price, category_id, is_featured, created_at, product_variants(count), product_images(storage_path, is_primary, sort_order)",
+      { count: "exact" },
+    )
+    .order("created_at", { ascending: false })
+    .range(from, from + PAGE_SIZE - 1);
+
+  const s = sanitizeSearch(q.search);
+  if (s) query = query.or(`name_fr.ilike.%${s}%,name_it.ilike.%${s}%,name_ar.ilike.%${s}%,name_en.ilike.%${s}%`);
+  if (q.status !== "all") query = query.eq("status", q.status);
+  if (q.categoryId !== "all") query = query.eq("category_id", q.categoryId);
+  if (q.origin && q.origin !== "all") query = query.eq("origin", q.origin);
+
+  const { data, error, count } = await query;
+  if (error) {
+    if (error.code === "PGRST103") return { rows: [], total: count ?? 0 }; // page past the end
+    throw new Error(describeDbError(error));
+  }
+  const rows = ((data ?? []) as RawListRow[]).map((r) => ({
+    id: r.id,
+    name_fr: r.name_fr,
+    status: r.status,
+    price: Number(r.price),
+    original_price: r.original_price === null ? null : Number(r.original_price),
+    category_id: r.category_id,
+    is_featured: r.is_featured,
+    created_at: r.created_at,
+    variantCount: r.product_variants?.[0]?.count ?? 0,
+    imageUrl: pickThumb(r.product_images),
+  }));
+  return { rows, total: count ?? rows.length };
+}
+
+export async function listCategoryOptions(): Promise<CategoryOption[]> {
+  const { data, error } = await db
+    .from("categories")
+    .select("id, name_fr, is_active")
+    .order("sort_order", { ascending: true });
+  if (error) throw new Error(describeDbError(error));
+  return (data ?? []) as CategoryOption[];
+}
+
+function toPayload(v: ProductFormValues): Record<string, unknown> {
+  const nameFr = v.nameFr.trim();
+  if (!nameFr) throw new Error("Le nom en français est requis.");
+  if (nameFr.length > 200) throw new Error("Le nom est trop long (200 caractères maximum).");
+  if (!v.categoryId) throw new Error("La catégorie est requise.");
+  if (v.origin !== "tunisia" && v.origin !== "italy") {
+    throw new Error("L'origine du produit (Tunisie ou Italie) est requise.");
+  }
+
+  const parse = (raw: string): number => Number(raw.trim().replace(",", "."));
+  const price = v.price.trim() === "" ? 0 : parse(v.price);
+  if (!Number.isFinite(price) || price < 0) throw new Error("Le prix doit être un nombre positif ou nul.");
+  let originalPrice: number | null = null;
+  if (v.originalPrice.trim() !== "") {
+    originalPrice = parse(v.originalPrice);
+    if (!Number.isFinite(originalPrice) || originalPrice < price) {
+      throw new Error("Le prix barré doit être supérieur ou égal au prix.");
+    }
+  }
+  if (v.status === "published" && price <= 0) {
+    throw new Error("Définissez un prix supérieur à 0 avant de publier.");
+  }
+
+  const intOrNull = (raw: string, label: string): number | null => {
+    const s = raw.trim();
+    if (s === "") return null;
+    const n = Number(s);
+    if (!Number.isInteger(n) || n < 0 || n > 365) throw new Error(label + " : entier entre 0 et 365.");
+    return n;
+  };
+  const dMin = intOrNull(v.deliveryDaysMin, "Délai minimum");
+  const dMax = intOrNull(v.deliveryDaysMax, "Délai maximum");
+  if (dMin !== null && dMax !== null && dMax < dMin) {
+    throw new Error("Le délai maximum doit être supérieur ou égal au minimum.");
+  }
+  const shipDate = v.shipDate.trim();
+  if (shipDate !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(shipDate)) throw new Error("Date d'envoi invalide.");
+  const sourceUrl = v.sourceUrl.trim();
+  if (sourceUrl !== "" && !/^https?:\/\//i.test(sourceUrl)) {
+    throw new Error("Le lien SHEIN doit commencer par http:// ou https://.");
+  }
+  const text = (s: string, max: number) => s.trim().slice(0, max) || null;
+  return {
+    name_fr: nameFr,
+    name_it: text(v.nameIt, 200),
+    name_ar: text(v.nameAr, 200),
+    name_en: text(v.nameEn, 200),
+    description_fr: text(v.descriptionFr, 5000),
+    description_it: text(v.descriptionIt, 5000),
+    description_ar: text(v.descriptionAr, 5000),
+    description_en: text(v.descriptionEn, 5000),
+    category_id: v.categoryId,
+    origin: v.origin,
+    status: v.status,
+    is_featured: v.isFeatured,
+    ship_date: shipDate || null,
+    delivery_days_min: dMin,
+    delivery_days_max: dMax,
+    price,
+    original_price: originalPrice,
+    market: MARKET_CODE,
+  };
+}
+
+function fromRaw(r: RawProduct): ProductFormValues {
+  return {
+    nameFr: r.name_fr,
+    nameIt: r.name_it ?? "",
+    nameAr: r.name_ar ?? "",
+    nameEn: r.name_en ?? "",
+    descriptionFr: r.description_fr ?? "",
+    descriptionIt: r.description_it ?? "",
+    descriptionAr: r.description_ar ?? "",
+    descriptionEn: r.description_en ?? "",
+    categoryId: r.category_id ?? "",
+    origin: r.origin,
+    status: r.status,
+    isFeatured: r.is_featured,
+    sourceUrl: "",
+    shipDate: r.ship_date ?? "",
+    deliveryDaysMin: r.delivery_days_min === null ? "" : String(r.delivery_days_min),
+    deliveryDaysMax: r.delivery_days_max === null ? "" : String(r.delivery_days_max),
+    price: String(Number(r.price)),
+    originalPrice: r.original_price === null ? "" : String(Number(r.original_price)),
+  };
+}
+
+export async function getProduct(id: string): Promise<ProductFormValues> {
+  const { data, error } = await db.from("products").select(PRODUCT_COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw new Error(describeDbError(error));
+  if (!data) throw new Error("Produit introuvable.");
+  const values = fromRaw(data as RawProduct);
+  const src = await db.from("product_sources").select("source_url").eq("product_id", id).maybeSingle();
+  if (src.error) throw new Error(describeDbError(src.error));
+  values.sourceUrl = (src.data as { source_url: string | null } | null)?.source_url ?? "";
+  return values;
+}
+
+export async function createProduct(values: ProductFormValues): Promise<string> {
+  const { data, error } = await db.from("products").insert(toPayload(values)).select("id").single();
+  if (error) throw new Error(describeDbError(error));
+  const newId = (data as { id: string }).id;
+  if (values.sourceUrl.trim()) await saveSource(newId, values.sourceUrl);
+  return newId;
+}
+
+export async function updateProduct(id: string, values: ProductFormValues): Promise<void> {
+  // Price and market are managed per market (product_market_prices): keep the stored legacy values.
+  const cur = await db.from("products").select("price, original_price").eq("id", id).maybeSingle();
+  if (cur.error) throw new Error(describeDbError(cur.error));
+  if (!cur.data) throw new Error("Produit introuvable.");
+  const stored = cur.data as { price: number; original_price: number | null };
+  const checked = toPayload({
+    ...values,
+    price: String(Number(stored.price)),
+    originalPrice: stored.original_price === null ? "" : String(Number(stored.original_price)),
+  });
+  delete checked["price"];
+  delete checked["original_price"];
+  delete checked["market"];
+  const payload = { ...checked, updated_at: new Date().toISOString() };
+  const { data, error } = await db.from("products").update(payload).eq("id", id).select("id");
+  if (error) throw new Error(describeDbError(error));
+  if (!data || data.length === 0) throw new Error("Mise à jour refusée ou produit introuvable.");
+  await saveSource(id, values.sourceUrl);
+}
+
+export async function setProductStatus(id: string, status: ProductStatus): Promise<void> {
+  const { data, error } = await db
+    .from("products")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id");
+  if (error) throw new Error(describeDbError(error));
+  if (!data || data.length === 0) throw new Error("Mise à jour refusée ou produit introuvable.");
+}
+
+export async function duplicateProduct(id: string): Promise<string> {
+  const source = await getProduct(id);
+  return createProduct({ ...source, nameFr: `${source.nameFr} (copie)`.slice(0, 200), status: "draft", isFeatured: false });
+}
+
+export async function deleteProduct(id: string): Promise<void> {
+  const { data, error } = await db.from("products").delete().eq("id", id).select("id");
+  if (error) {
+    if (error.code === "23503") {
+      throw new Error("Ce produit est référencé par une commande ou un panier et ne peut pas être supprimé. Masquez-le plutôt.");
+    }
+    throw new Error(describeDbError(error));
+  }
+  if (!data || data.length === 0) throw new Error("Suppression refusée ou produit introuvable.");
+}
+// The SHEIN link is private: it lives in product_sources (admin-only table), never in products.
+async function saveSource(productId: string, url: string): Promise<void> {
+  const v = url.trim();
+  if (v) {
+    const { error } = await db
+      .from("product_sources")
+      .upsert({ product_id: productId, source_url: v, updated_at: new Date().toISOString() }, { onConflict: "product_id" });
+    if (error) throw new Error(describeDbError(error));
+  } else {
+    const { error } = await db.from("product_sources").update({ source_url: null }).eq("product_id", productId);
+    if (error) throw new Error(describeDbError(error));
+  }
+}
+
+
+
+===== E:\artyfam\supabase\functions\shein-fetch\index.ts =====
+
+// Fetches a SHEIN product page and extracts delivery dates, colors, sizes and stock.
+// Only a signed-in admin can call it (public.is_admin()).
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const HOST_OK = /(^|\.)shein\.(com|fr|it|top|de|es|co\.uk)$/i;
+const UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
+}
+
+async function getHtml(url: string): Promise<{ html: string; finalUrl: string }> {
+  const key = Deno.env.get("SCRAPER_API_KEY");
+  const target = key
+    ? `https://api.scraperapi.com/?api_key=${key}&render=true&country_code=fr&url=${encodeURIComponent(url)}`
+    : url;
+  const res = await fetch(target, {
+    redirect: "follow",
+    headers: key
+      ? {}
+      : {
+          "User-Agent": UA,
+          "Accept-Language": "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7",
+          Accept:
+            "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+          "Accept-Encoding": "gzip, deflate, br",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Site": "none",
+          "Sec-Fetch-User": "?1",
+          "Upgrade-Insecure-Requests": "1",
+          Referer: "https://www.google.com/",
+          Cookie: "currency=EUR; SiteUID=; language=fr",
+        },
+  });
+  if (!res.ok) throw new Error(`SHEIN HTTP ${res.status}`);
+  const html = await res.text();
+  return { html, finalUrl: key ? url : res.url };
+}
+
+function matchBrace(s: string, start: number): string | null {
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === "\\") esc = true;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}") {
+      depth--;
+      if (depth === 0) return s.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
+// deno-lint-ignore no-explicit-any
+type Json = any;
+
+function extractIntro(html: string): Json | null {
+  for (const m of ["productIntroData:", '"productIntroData":', "productIntroData ="]) {
+    const i = html.indexOf(m);
+    if (i < 0) continue;
+    const b = html.indexOf("{", i + m.length);
+    if (b < 0) continue;
+    const raw = matchBrace(html, b);
+    if (!raw) continue;
+    try {
+      return JSON.parse(raw);
+    } catch { /* try next marker */ }
+  }
+  return null;
+}
+
+function findKey(node: Json, key: string, depth = 0): Json | undefined {
+  if (!node || typeof node !== "object" || depth > 14) return undefined;
+  if (!Array.isArray(node) && key in node) return node[key];
+  for (const k of Object.keys(node)) {
+    const r = findKey(node[k], key, depth + 1);
+    if (r !== undefined) return r;
+  }
+  return undefined;
+}
+
+function collectSkus(node: Json, out: Json[], depth = 0) {
+  if (!node || typeof node !== "object" || depth > 14) return;
+  if (Array.isArray(node)) {
+    for (const n of node) collectSkus(n, out, depth + 1);
+    return;
+  }
+  if (Array.isArray(node.sku_sale_attr) && ("stock" in node || "mall_stock" in node)) {
+    out.push(node);
+    return;
+  }
+  for (const k of Object.keys(node)) collectSkus(node[k], out, depth + 1);
+}
+
+interface Sku { size: string | null; stock: number }
+
+function parseSkus(intro: Json | null): Sku[] {
+  if (!intro) return [];
+  const nodes: Json[] = [];
+  collectSkus(intro, nodes);
+  const bySize = new Map<string, Sku>();
+  for (const n of nodes) {
+    const attrs: Json[] = n.sku_sale_attr ?? [];
+    const sizeAttr = attrs.find((a) =>
+      /size|taille|pointure|taglia|talla/i.test(String(a.attr_name_en ?? a.attr_name ?? "")),
+    );
+    const size = sizeAttr ? String(sizeAttr.attr_value_name ?? sizeAttr.attr_value_name_en ?? "").trim() : null;
+    const stock =
+      typeof n.stock === "number"
+        ? n.stock
+        : Array.isArray(n.mall_stock)
+          ? n.mall_stock.reduce((s: number, m: Json) => s + (Number(m.stock) || 0), 0)
+          : 0;
+    const k = size ?? "__single__";
+    const prev = bySize.get(k);
+    if (!prev || stock > prev.stock) bySize.set(k, { size, stock });
+  }
+  return [...bySize.values()];
+}
+
+function strip(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+const MONTHS: Record<string, number> = {
+  jan: 0, janv: 0, feb: 1, fev: 1, "févr": 1, mar: 2, mars: 2, apr: 3, avr: 3, may: 4, mai: 4,
+  jun: 5, juin: 5, jul: 6, juil: 6, aug: 7, aou: 7, "août": 7, sep: 8, sept: 8, oct: 9,
+  nov: 10, dec: 11, "déc": 11,
+};
+const monthOf = (s: string) => MONTHS[s.toLowerCase().replace(/\./g, "")];
+
+function parseDelivery(text: string, now = new Date()): { from: string; to: string } | null {
+  const kw = /QuickShip|Arrive in|Livraison|Delivery|Consegna/i.exec(text);
+  if (!kw) return null;
+  const win = text.slice(kw.index, kw.index + 160);
+  const iso = (m: number, d: number) => {
+    let y = now.getFullYear();
+    if (m < now.getMonth() - 2) y += 1; // December -> January rollover
+    return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  };
+  // FR/IT: "22 déc. - 23 déc."
+  let m = /(\d{1,2})\s*([A-Za-zéûô]{3,5})\.?\s*[-–—]\s*(\d{1,2})\s*([A-Za-zéûô]{3,5})/.exec(win);
+  if (m) {
+    const a = monthOf(m[2]!), b = monthOf(m[4]!);
+    if (a !== undefined && b !== undefined) return { from: iso(a, +m[1]!), to: iso(b, +m[3]!) };
+  }
+  // EN: "Dec 22 - Dec 23" or "Dec 22 - 23"
+  m = /([A-Za-z]{3,5})\.?\s+(\d{1,2})\s*[-–—]\s*(?:([A-Za-z]{3,5})\.?\s+)?(\d{1,2})/.exec(win);
+  if (m) {
+    const a = monthOf(m[1]!);
+    const b = m[3] ? monthOf(m[3]) : a;
+    if (a !== undefined && b !== undefined) return { from: iso(a, +m[2]!), to: iso(b, +m[4]!) };
+  }
+  return null;
+}
+
+const colorName = (it: Json, i: number): string =>
+  String(
+    it?.mainSaleAttribute?.attr_value_name ?? it?.goods_color_name ?? it?.color_name ??
+      it?.attr_value_name ?? `Couleur ${i + 1}`,
+  ).trim();
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", {
+      headers: {
+        ...CORS,
+        "Access-Control-Allow-Headers":
+          req.headers.get("access-control-request-headers") ?? "authorization, apikey, content-type, x-client-info",
+      },
+    });
+  }
+  if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
+
+  // Only signed-in admins.
+  const authHeader = req.headers.get("Authorization");
+  const apikey = req.headers.get("apikey");
+  if (!authHeader || !apikey) return json({ error: "unauthorized" }, 401);
+  const userDb = createClient(Deno.env.get("SUPABASE_URL")!, apikey, {
+    global: { headers: { Authorization: authHeader } },
+    auth: { persistSession: false },
+  });
+  const { data: isAdmin, error: adminErr } = await userDb.rpc("is_admin");
+  if (adminErr || isAdmin !== true) return json({ error: "forbidden" }, 403);
+
+  let url: string;
+  try {
+    url = String((await req.json()).url ?? "").trim();
+    const u = new URL(url);
+    if (!/^https?:$/.test(u.protocol) || !HOST_OK.test(u.hostname)) throw new Error("host");
+  } catch {
+    return json({ error: "Lien SHEIN invalide." }, 400);
+  }
+
+  const warnings: string[] = [];
+  try {
+    const { html, finalUrl } = await getHtml(url);
+    const host = new URL(finalUrl).origin;
+    if (!HOST_OK.test(new URL(finalUrl).hostname)) return json({ error: "Redirection refusée." }, 400);
+
+    const intro = extractIntro(html);
+    if (!intro) warnings.push("Données produit introuvables dans la page (SHEIN a peut-être bloqué la requête).");
+
+    const blockedHint =
+      /captcha|verify you are human|unusual traffic|access denied|robot check|enable javascript/i.exec(html)?.[0] ??
+      null;
+    const titleSnippet = /<title>([^<]*)<\/title>/i.exec(html)?.[1] ?? null;
+
+    const currentId = String(
+      findKey(intro, "goods_id") ?? /-p-(\d+)/.exec(finalUrl)?.[1] ?? "",
+    );
+    const mainSkus = parseSkus(intro);
+    const delivery = parseDelivery(strip(html));
+    if (!delivery) warnings.push("Date de livraison non trouvée dans la page.");
+
+    const rel: Json[] = Array.isArray(findKey(intro, "relation_color")) ? findKey(intro, "relation_color") : [];
+    const colors: { name: string; skus: Sku[] }[] = [];
+
+    if (rel.length === 0) {
+      colors.push({ name: colorName(findKey(intro, "mainSaleAttribute") ?? {}, 0), skus: mainSkus });
+    } else {
+      const list = rel.slice(0, 12);
+      const results = await Promise.all(
+        list.map(async (it, i) => {
+          const id = String(it.goods_id ?? "");
+          const name = colorName(it, i);
+          if (id === currentId) return { name, skus: mainSkus };
+          try {
+            const slug = String(it.goods_url_name ?? "p").replace(/[^\w\-%.]/g, "-");
+            const page = await getHtml(`${host}/${slug}-p-${id}.html`);
+            return { name, skus: parseSkus(extractIntro(page.html)) };
+          } catch (e) {
+            warnings.push(`Couleur « ${name} » : ${(e as Error).message}`);
+            return { name, skus: [] as Sku[] };
+          }
+        }),
+      );
+      colors.push(...results);
+    }
+
+    return json({
+      delivery,
+      colors,
+      warnings,
+      debug: {
+        gotIntro: !!intro,
+        currentId,
+        relationColors: rel.length,
+        mainSkus: mainSkus.length,
+        htmlLength: html.length,
+        blockedHint,
+        titleSnippet,
+      },
+    });
+  } catch (e) {
+    return json({ error: (e as Error).message }, 502);
+  }
+});

@@ -16,6 +16,7 @@ import { deliveryWindow, formatDeliveryWindow } from "@/lib/shop";
 import { PricesPanel } from "./PricesPanel";
 import { ProductOptions } from "./ProductOptions";
 import { StockPanel } from "./StockPanel";
+import { SheinImport } from "./SheinImport";
 
 const TABS = [
   { id: "general", label: "Informations générales" },
@@ -275,6 +276,13 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                     <p className="text-xs text-muted-foreground">
                       Les jours comptent à partir de la date d'envoi (ou d'aujourd'hui si elle est passée). Livraison estimée affichée au client : <strong>{estimate || "—"}</strong>
                     </p>
+                    <SheinImport
+                      productId={productId}
+                      url={values.sourceUrl}
+                      onDelivery={(min, max) =>
+                        setValues((v) => ({ ...v, deliveryDaysMin: String(min), deliveryDaysMax: String(max) }))
+                      }
+                    />
                   </fieldset>
                 )}
                 </>

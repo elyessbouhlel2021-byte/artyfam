@@ -1,0 +1,2932 @@
+﻿===== src\routes\admin\products\$productId.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { ProductForm } from "@/components/admin/ProductForm";
+
+export const Route = createFileRoute("/admin/products/$productId")({
+  component: EditProductPage,
+});
+
+function EditProductPage() {
+  const { productId } = Route.useParams();
+  return <ProductForm key={productId} productId={productId} />;
+}
+
+
+===== src\routes\admin\products\new.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { ProductForm } from "@/components/admin/ProductForm";
+
+export const Route = createFileRoute("/admin/products/new")({
+  component: () => <ProductForm />,
+});
+
+
+===== src\routes\admin\categories.tsx
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, ImageIcon, Pencil, Plus, Trash2 } from "lucide-react";
+import type { CategoryRow } from "@/integrations/supabase/db-types";
+import {
+  MAX_IMAGE_BYTES,
+  countProductsByCategory,
+  createCategory,
+  deleteCategory,
+  listCategories,
+  publicImageUrl,
+  reassignCategory,
+  removeStorageObject,
+  reorderCategories,
+  setCategoryActive,
+  updateCategory,
+  uploadCategoryImage,
+  type CategoryInput,
+} from "@/integrations/supabase/categories-admin";
+
+export const Route = createFileRoute("/admin/categories")({
+  head: () => ({ meta: [{ title: "Catégories | FAMELIO SHOP Admin" }, { name: "robots", content: "noindex" }] }),
+  component: AdminCategoriesPage,
+});
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
+const inputCls = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm";
+const labelCls = "mb-1.5 block text-sm font-medium";
+const iconBtn =
+  "inline-flex h-8 w-8 items-center justify-center rounded-md border text-muted-foreground transition hover:bg-accent disabled:pointer-events-none disabled:opacity-40";
+const actionBtn =
+  "inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50";
+
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const titleId = useId();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border bg-card p-6 shadow-soft">
+        <h2 id={titleId} className="text-2xl">{title}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Thumb({ c }: { c: CategoryRow }) {
+  const url = c.image_path ? publicImageUrl(c.image_path) : null;
+  return (
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-placeholder text-2xl">
+      {url ? (
+        <img src={url} alt="" className="h-full w-full object-cover" />
+      ) : c.emoji ? (
+        <span aria-hidden>{c.emoji}</span>
+      ) : (
+        <ImageIcon className="h-5 w-5 text-muted-foreground" aria-hidden />
+      )}
+    </div>
+  );
+}
+
+function CategoryEditor({ initial, onClose }: { initial: CategoryRow | null; onClose: () => void }) {
+  const uid = useId();
+  const [savedId, setSavedId] = useState<string | null>(initial?.id ?? null);
+  const [nameFr, setNameFr] = useState(initial?.name_fr ?? "");
+  const [nameIt, setNameIt] = useState(initial?.name_it ?? "");
+  const [nameAr, setNameAr] = useState(initial?.name_ar ?? "");
+  const [emoji, setEmoji] = useState(initial?.emoji ?? "");
+  const [isActive, setIsActive] = useState(initial?.is_active ?? true);
+  const [showOnHome, setShowOnHome] = useState(initial?.show_on_home ?? true);
+  const [imagePath, setImagePath] = useState<string | null>(initial?.image_path ?? null);
+  const [file, setFile] = useState<File | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const shownImage = removeImage ? null : (preview ?? (imagePath ? publicImageUrl(imagePath) : null));
+
+  const onPickFile = (f: File | null) => {
+    setFormError(null);
+    if (f && f.size > MAX_IMAGE_BYTES) {
+      setFormError("Image trop lourde (5 Mo maximum).");
+      return;
+    }
+    setFile(f);
+    if (f) setRemoveImage(false);
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setFormError(null);
+    try {
+      const values: CategoryInput = { nameFr, nameIt, nameAr, emoji, isActive, showOnHome };
+      let id = savedId;
+      if (id) {
+        await updateCategory(id, values);
+      } else {
+        const created = await createCategory(values);
+        id = created.id;
+        setSavedId(id);
+      }
+      if (file) {
+        const path = await uploadCategoryImage(id, file);
+        await updateCategory(id, { imagePath: path });
+        const old = imagePath;
+        setImagePath(path);
+        setFile(null);
+        if (old) await removeStorageObject(old);
+      } else if (removeImage && imagePath) {
+        await updateCategory(id, { imagePath: null });
+        await removeStorageObject(imagePath);
+        setImagePath(null);
+      }
+      onClose();
+    } catch (err) {
+      setFormError(errMsg(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title={initial ? "Modifier la catégorie" : "Nouvelle catégorie"} onClose={onClose}>
+      <form onSubmit={submit} className="mt-5 space-y-4">
+        {formError && (
+          <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{formError}</div>
+        )}
+        <div>
+          <label htmlFor={`${uid}-fr`} className={labelCls}>Nom en français *</label>
+          <input id={`${uid}-fr`} className={inputCls} value={nameFr} onChange={(e) => setNameFr(e.target.value)} maxLength={80} required />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-it`} className={labelCls}>Nom en italien</label>
+          <input id={`${uid}-it`} className={inputCls} value={nameIt} onChange={(e) => setNameIt(e.target.value)} maxLength={80} />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-ar`} className={labelCls}>Nom en arabe</label>
+          <input id={`${uid}-ar`} className={inputCls} dir="rtl" value={nameAr} onChange={(e) => setNameAr(e.target.value)} maxLength={80} />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-emoji`} className={labelCls}>Emoji (si aucune image)</label>
+          <input id={`${uid}-emoji`} className={inputCls + " w-28"} value={emoji} onChange={(e) => setEmoji(e.target.value)} />
+        </div>
+        <div>
+          <p className={labelCls}>Image (JPEG, PNG ou WebP, 5 Mo max.)</p>
+          <div className="flex items-center gap-4">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-placeholder">
+              {shownImage ? <img src={shownImage} alt="" className="h-full w-full object-cover" /> : <ImageIcon className="h-6 w-6 text-muted-foreground" aria-hidden />}
+            </div>
+            <div className="space-y-2">
+              <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choisir une image" className="block text-sm"
+                onChange={(e) => onPickFile(e.target.files?.[0] ?? null)} />
+              {(imagePath || file) && !removeImage && (
+                <button type="button" className="text-sm text-destructive underline underline-offset-4"
+                  onClick={() => { setFile(null); setRemoveImage(true); }}>Retirer l'image</button>
+              )}
+            </div>
+          </div>
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="h-4 w-4" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+          Visible sur la boutique (décocher pour masquer la catégorie et ses produits)
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="h-4 w-4" checked={showOnHome} onChange={(e) => setShowOnHome(e.target.checked)} />
+          Afficher sur la page d'accueil
+        </label>
+        <div className="flex justify-end gap-3 pt-2">
+          <button type="button" onClick={onClose} className={actionBtn}>Annuler</button>
+          <button type="submit" disabled={saving} className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60">
+            {saving ? "Enregistrement…" : "Enregistrer"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function ReassignDialog({
+  category, others, count, busy, onCancel, onReassignDelete, onHide,
+}: {
+  category: CategoryRow; others: CategoryRow[]; count: number; busy: boolean;
+  onCancel: () => void; onReassignDelete: (toId: string) => void; onHide: () => void;
+}) {
+  const uid = useId();
+  const [target, setTarget] = useState(others[0]?.id ?? "");
+  return (
+    <Modal title={`Supprimer « ${category.name_fr} »`} onClose={onCancel}>
+      <p className="mt-3 text-sm text-muted-foreground">
+        Cette catégorie contient {count} produit{count > 1 ? "s" : ""}. Réaffectez-les à une autre catégorie avant de la supprimer, ou masquez-la simplement (rien n'est perdu).
+      </p>
+      {others.length > 0 && (
+        <div className="mt-4">
+          <label htmlFor={`${uid}-target`} className={labelCls}>Réaffecter les produits à</label>
+          <select id={`${uid}-target`} className={inputCls} value={target} onChange={(e) => setTarget(e.target.value)}>
+            {others.map((o) => <option key={o.id} value={o.id}>{o.name_fr}{o.is_active ? "" : " (masquée)"}</option>)}
+          </select>
+        </div>
+      )}
+      <div className="mt-6 flex flex-wrap justify-end gap-3">
+        <button type="button" onClick={onCancel} disabled={busy} className={actionBtn}>Annuler</button>
+        <button type="button" onClick={onHide} disabled={busy} className={actionBtn}>Masquer plutôt</button>
+        <button type="button" disabled={busy || !target} onClick={() => onReassignDelete(target)}
+          className="inline-flex h-9 items-center rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground disabled:opacity-50">
+          Réaffecter et supprimer
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function AdminCategoriesPage() {
+  const [rows, setRows] = useState<CategoryRow[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<CategoryRow | "new" | null>(null);
+  const [reassigning, setReassigning] = useState<CategoryRow | null>(null);
+  const busy = busyId !== null;
+
+  const load = useCallback(async (silent: boolean) => {
+    if (!silent) setLoading(true);
+    try {
+      const [r, c] = await Promise.all([listCategories(), countProductsByCategory()]);
+      setRows(r);
+      setCounts(c);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => { void load(false); }, [load]);
+
+  const closeEditor = useCallback(() => { setEditing(null); void load(true); }, [load]);
+
+  const run = async (id: string, fn: () => Promise<void>, okMsg?: string) => {
+    setBusyId(id);
+    setError(null);
+    setNotice(null);
+    try {
+      await fn();
+      if (okMsg) setNotice(okMsg);
+      await load(true);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const move = (index: number, dir: -1 | 1) => {
+    const a = rows[index];
+    const b = rows[index + dir];
+    if (!a || !b) return;
+    const ids = rows.map((r) => r.id);
+    ids[index] = b.id;
+    ids[index + dir] = a.id;
+    void run(a.id, () => reorderCategories(ids));
+  };
+
+  const toggleActive = (c: CategoryRow) =>
+    void run(c.id, () => setCategoryActive(c.id, !c.is_active), c.is_active ? "Catégorie masquée." : "Catégorie réactivée.");
+
+  const onDelete = (c: CategoryRow) => {
+    if ((counts[c.id] ?? 0) > 0) { setReassigning(c); return; }
+    if (!window.confirm(`Supprimer définitivement la catégorie « ${c.name_fr} » ?`)) return;
+    void run(c.id, async () => {
+      await deleteCategory(c.id);
+      if (c.image_path) await removeStorageObject(c.image_path);
+    }, "Catégorie supprimée.");
+  };
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
+        <div>
+          <h1 className="text-xl font-display">Catégories</h1>
+          <Link to="/admin" className="text-xs text-muted-foreground underline underline-offset-4">Tableau de bord</Link>
+        </div>
+        <button type="button" onClick={() => setEditing("new")}
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
+          <Plus className="h-4 w-4" aria-hidden /> Ajouter une catégorie
+        </button>
+      </header>
+      <main className="container-page max-w-3xl py-8">
+        <p className="mb-6 text-sm text-muted-foreground">
+          Une catégorie masquée disparaît de la boutique publique (accueil et filtres), ainsi que ses produits. Rien n'est supprimé : réactivez-la pour tout rétablir.
+        </p>
+        {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+        {notice && <div role="status" className="mb-4 rounded-md border bg-card p-3 text-sm">{notice}</div>}
+
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aucune catégorie.</p>
+        ) : (
+          <ul className="space-y-3">
+            {rows.map((c, i) => {
+              const n = counts[c.id] ?? 0;
+              const translations = [c.name_it, c.name_ar].filter(Boolean).join(" · ");
+              return (
+                <li key={c.id} className={"flex flex-wrap items-center gap-4 rounded-lg border bg-card p-4" + (c.is_active ? "" : " opacity-70")}>
+                  <div className="flex flex-col gap-1">
+                    <button type="button" className={iconBtn} aria-label={`Monter ${c.name_fr}`} disabled={busy || i === 0} onClick={() => move(i, -1)}>
+                      <ArrowUp className="h-4 w-4" aria-hidden />
+                    </button>
+                    <button type="button" className={iconBtn} aria-label={`Descendre ${c.name_fr}`} disabled={busy || i === rows.length - 1} onClick={() => move(i, 1)}>
+                      <ArrowDown className="h-4 w-4" aria-hidden />
+                    </button>
+                  </div>
+                  <Thumb c={c} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{c.name_fr}</p>
+                    <p className="text-xs text-muted-foreground">{translations || "Traductions non renseignées"}</p>
+                    <p className="mt-1 flex flex-wrap gap-2 text-xs">
+                      <span className={"rounded px-2 py-0.5 " + (c.is_active ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")}>
+                        {c.is_active ? "Visible" : "Masquée"}
+                      </span>
+                      {c.show_on_home && <span className="rounded bg-muted px-2 py-0.5 text-muted-foreground">Accueil</span>}
+                      <span className="rounded bg-muted px-2 py-0.5 text-muted-foreground">{n} produit{n > 1 ? "s" : ""}</span>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={actionBtn} disabled={busy} onClick={() => setEditing(c)}>
+                      <Pencil className="h-4 w-4" aria-hidden /> Modifier
+                    </button>
+                    <button type="button" className={actionBtn} disabled={busy} onClick={() => toggleActive(c)}>
+                      {c.is_active ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+                      {c.is_active ? "Masquer" : "Réactiver"}
+                    </button>
+                    <button type="button" className={actionBtn + " text-destructive"} disabled={busy} onClick={() => onDelete(c)}>
+                      <Trash2 className="h-4 w-4" aria-hidden /> Supprimer
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </main>
+
+      {editing && <CategoryEditor initial={editing === "new" ? null : editing} onClose={closeEditor} />}
+      {reassigning && (
+        <ReassignDialog
+          category={reassigning}
+          others={rows.filter((r) => r.id !== reassigning.id)}
+          count={counts[reassigning.id] ?? 0}
+          busy={busy}
+          onCancel={() => setReassigning(null)}
+          onHide={() => { const c = reassigning; setReassigning(null); void run(c.id, () => setCategoryActive(c.id, false), "Catégorie masquée."); }}
+          onReassignDelete={(toId) => {
+            const c = reassigning;
+            setReassigning(null);
+            void run(c.id, async () => {
+              await reassignCategory(c.id, toId);
+              await deleteCategory(c.id);
+              if (c.image_path) await removeStorageObject(c.image_path);
+            }, "Produits réaffectés, catégorie supprimée.");
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+
+===== src\routes\admin\index.tsx
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { LogOut, Package, Layers, ShoppingCart, Boxes } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminNavCard } from "@/components/admin/AdminNavCard";
+
+export const Route = createFileRoute("/admin/")({
+  component: AdminDashboard,
+});
+
+function AdminDashboard() {
+  const navigate = useNavigate();
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/admin/login" });
+  };
+
+  const cards = [
+    {
+      icon: Package,
+      title: "Produits",
+      desc: "G\u00e9rer le catalogue",
+      to: "/admin/products" as const,
+    },
+    {
+      icon: Layers,
+      title: "Cat\u00e9gories",
+      desc: "G\u00e9rer les cat\u00e9gories",
+      to: "/admin/categories" as const,
+    },
+    {
+      icon: Boxes,
+      title: "Stock",
+      desc: "Voir et surveiller l'inventaire",
+      to: "/admin/stock" as const,
+    },
+    {
+      icon: ShoppingCart,
+      title: "Commandes",
+      desc: "Suivre les commandes",
+      to: "/admin/orders" as const,
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="sticky top-0 z-30 border-b bg-card/85 backdrop-blur supports-[backdrop-filter]:bg-card/70">
+        <div className="container-page flex items-center justify-between py-3">
+          <div className="flex items-baseline gap-3">
+            <span className="font-display text-2xl font-semibold tracking-tight">FAMELIO</span>
+            <span className="eyebrow">Admin</span>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            className="inline-flex min-h-10 items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <LogOut className="h-4 w-4 rtl:rotate-180" />
+            D&eacute;connexion
+          </button>
+        </div>
+      </header>
+
+      <main className="container-page py-10">
+                <AdminPageHeader
+          title="Tableau de bord"
+          description={
+            "G\u00e9rez le catalogue, les cat\u00e9gories, l'inventaire et les commandes de la boutique."
+          }
+        />
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {cards.map((c) => (
+            <AdminNavCard
+              key={c.title}
+              icon={c.icon}
+              title={c.title}
+              description={c.desc}
+              to={c.to}
+            />
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+
+===== src\routes\admin\orders.tsx
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import {
+  DELETABLE_STATUSES,
+  RETURNABLE_STATUSES,
+  SELECTABLE_STATUSES,
+  STATUSES,
+  deleteOrders,
+  listOrders,
+  markWhatsappValidated,
+  returnOrders,
+  setOrderStatus,
+  waNumber,
+  type Order,
+} from "@/integrations/supabase/orders-admin";
+import { formatPrice } from "@/lib/shop";
+
+export const Route = createFileRoute("/admin/orders")({
+  component: OrdersPage,
+});
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
+const field = "h-10 rounded-md border border-input bg-card px-3 text-sm";
+const btn = "inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50";
+const money = (n: number) => formatPrice(n, "fr");
+const label = (s: string) => STATUSES.find((x) => x.value === s)?.label ?? s;
+const statusLabel = (o: Order) => (o.status === "mixed" ? "Statuts mixtes" : label(o.status));
+
+function deleteBlockReason(o: Order): string | null {
+  if (o.status === "mixed") return "Statuts mixtes : les produits de cette commande n'ont pas tous le même statut.";
+  if (!DELETABLE_STATUSES.includes(o.status)) return "Commande encore active : elle doit être Livrée, Annulée ou Retournée.";
+  if (!o.whatsappValidated) return "Validation WhatsApp manquante.";
+  return null;
+}
+
+function OrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [returning, setReturning] = useState<string | null>(null);
+  const [returnIds, setReturnIds] = useState<string[]>([]);
+  const [received, setReceived] = useState(true);
+  const [defective, setDefective] = useState(false);
+  const [note, setNote] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setOrders(await listOrders());
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const act = async (key: string, fn: () => Promise<void>) => {
+    setBusy(key);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(errMsg(e));
+    }
+    await load();
+    setBusy(null);
+  };
+
+  const changeStatus = (o: Order, status: string) => {
+    if (status === "cancelled" && !window.confirm("Annuler cette commande ? Le stock sera remis.")) return;
+    void act(o.key, () => setOrderStatus(o.ids, status));
+  };
+
+  const remove = (o: Order) => {
+    if (!window.confirm(`Supprimer définitivement la commande ${o.reference} ? Cette action est irréversible. Le stock ne sera pas modifié.`)) return;
+    void act(o.key, () => deleteOrders(o.ids));
+  };
+
+  const openReturn = (o: Order) => {
+    if (returning === o.key) {
+      setReturning(null);
+      return;
+    }
+    setReturning(o.key);
+    // Par défaut : seuls les produits encore éligibles (pas déjà retournés/annulés) sont cochés.
+    setReturnIds(o.lines.filter((l) => RETURNABLE_STATUSES.includes(l.status)).map((l) => l.id));
+    setReceived(true);
+    setDefective(false);
+    setNote("");
+  };
+
+  const toggleReturnId = (id: string) => {
+    setReturnIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const confirmReturn = (o: Order) => {
+    if (returnIds.length === 0) {
+      setError("Sélectionnez au moins un produit à retourner.");
+      return;
+    }
+    const eligible = o.lines.filter((l) => RETURNABLE_STATUSES.includes(l.status));
+    const multi = returnIds.length < eligible.length;
+    const text = received && !defective
+      ? "Le(s) produit(s) sélectionné(s) sera(seront) remis en stock vendable."
+      : "Le(s) produit(s) sélectionné(s) ne sera(seront) PAS remis en stock vendable.";
+    const scope = multi ? `${returnIds.length} article(s) sur ${eligible.length}` : "tous les articles concernés";
+    if (!window.confirm(`Enregistrer le retour de ${o.reference} (${scope}) ? ${text}`)) return;
+    void act(o.key, async () => {
+      await returnOrders(returnIds, received, defective, note);
+      setReturning(null);
+      setReturnIds([]);
+      setNote("");
+    });
+  };
+
+  const q = search.trim().toLowerCase();
+  const shown = orders.filter((o) =>
+    (filter === "all" || o.status === filter) &&
+    (!q || [o.reference, o.name, o.phone].some((x) => x.toLowerCase().includes(q))),
+  );
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
+        <h1 className="text-xl font-display">Commandes</h1>
+        <Link to="/admin" className="text-sm text-muted-foreground underline underline-offset-4">Tableau de bord</Link>
+      </header>
+      <main className="container-page max-w-5xl py-8">
+        <div className="mb-6 flex flex-wrap gap-3">
+          <input aria-label="Rechercher" placeholder="Référence, nom, téléphone…" className={field + " w-64"}
+            value={search} onChange={(e) => setSearch(e.target.value)} />
+          <select aria-label="Statut" className={field} value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="all">Tous les statuts</option>
+            {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </div>
+
+        {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : shown.length === 0 ? (
+          <p className="rounded-lg border border-dashed bg-card p-6 text-sm text-muted-foreground">Aucune commande.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border bg-card">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-surface text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <th className="px-4 py-3">Référence</th>
+                  <th className="px-4 py-3">Client</th>
+                  <th className="px-4 py-3">Téléphone</th>
+                  <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-4 py-3">Statut</th>
+                  <th className="px-4 py-3">Créé le</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((o) => {
+                  const isOpen = expanded === o.key;
+                  const block = deleteBlockReason(o);
+                  const locked = o.status === "returned";
+                  const anyReturnable = o.lines.some((l) => RETURNABLE_STATUSES.includes(l.status));
+                  const wa = `https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent(
+                    `Bonjour ${o.name}, c'est FAMELIO SHOP au sujet de votre commande ${o.reference}.`)}`;
+                  return (
+                    <>
+                      <tr key={o.key} className="cursor-pointer border-b last:border-0 hover:bg-accent/40"
+                        onClick={() => setExpanded(isOpen ? null : o.key)}>
+                        <td className="px-4 py-3 font-mono text-xs font-semibold">{o.reference}</td>
+                        <td className="px-4 py-3">{o.name}</td>
+                        <td className="px-4 py-3" dir="ltr">{o.phone}</td>
+                        <td className="px-4 py-3 text-right">{money(o.total)}</td>
+                        <td className="px-4 py-3">
+                          <span className={"rounded px-2 py-0.5 text-xs " + (o.status === "mixed" ? "bg-amber-100 text-amber-800" : "bg-muted")}>
+                            {statusLabel(o)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                          {o.createdAt ? new Date(o.createdAt).toLocaleString("fr-FR") : ""}
+                        </td>
+                        <td className="px-4 py-3 text-right text-muted-foreground">{isOpen ? "▾" : "▸"}</td>
+                      </tr>
+                      {isOpen && (
+                        <tr className="border-b bg-surface/60">
+                          <td colSpan={7} className="px-4 py-5">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="text-sm text-muted-foreground">
+                                {[o.governorate, o.delegation].filter(Boolean).join(" · ")}{o.governorate || o.delegation ? " — " : ""}{o.address}
+                                {o.notes && <p className="mt-1">Note : {o.notes}</p>}
+                              </div>
+                              {locked ? (
+                                <span className="rounded bg-muted px-2 py-1 text-xs">{label(o.status)}</span>
+                              ) : o.status === "mixed" ? (
+                                <span className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-800"
+                                  title="Les produits de cette commande n'ont pas tous le même statut.">Statuts mixtes</span>
+                              ) : (
+                                <select aria-label="Changer le statut" className={field} value={o.status} disabled={busy === o.key}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => changeStatus(o, e.target.value)}>
+                                  {!SELECTABLE_STATUSES.some((s) => s.value === o.status) && <option value={o.status}>{label(o.status)}</option>}
+                                  {SELECTABLE_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                                </select>
+                              )}
+                            </div>
+
+                            <ul className="mt-4 divide-y border-t text-sm">
+                              {o.lines.map((l) => (
+                                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                                  <span className="flex flex-wrap items-center gap-2">
+                                    {l.qty}× {l.productName}{l.color ? " · " + l.color : ""}{l.size ? " · " + l.size : ""}
+                                    {l.status === "returned" && (
+                                      <span className="rounded bg-rose-100 px-2 py-0.5 text-[11px] text-rose-700">Retournée</span>
+                                    )}
+                                    {l.status === "cancelled" && (
+                                      <span className="rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">Annulée</span>
+                                    )}
+                                  </span>
+                                  <span>{money(l.total)}</span>
+                                  {l.status === "returned" && (
+                                    <span className="w-full text-[11px] text-muted-foreground">
+                                      Retour : {l.returnReceived ? "reçu" : "non reçu"}, {l.returnDefective ? "défectueux" : "non défectueux"} —{" "}
+                                      {l.returnRestocked ? "remis en stock" : "non remis en stock"}{l.returnNote ? ". " + l.returnNote : ""}
+                                    </span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                            <div className="mt-2 space-y-1 border-t pt-3 text-sm">
+                              <p className="flex justify-between"><span>Total articles</span><span>{money(o.subtotal)}</span></p>
+                              <p className="flex justify-between"><span>Livraison</span><span>{o.deliveryFee > 0 ? money(o.deliveryFee) : "Offerte"}</span></p>
+                              <p className="flex justify-between font-semibold"><span>Total</span><span>{money(o.total)}</span></p>
+                            </div>
+
+                            <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4" onClick={(e) => e.stopPropagation()}>
+                              <a href={wa} target="_blank" rel="noreferrer" className={btn}>Écrire sur WhatsApp</a>
+                              <button type="button" className={btn} disabled={busy === o.key || o.whatsappValidated}
+                                onClick={() => void act(o.key, () => markWhatsappValidated(o.ids))}>
+                                {o.whatsappValidated ? "Confirmé par WhatsApp ✓" : "Confirmé par WhatsApp"}
+                              </button>
+                              {anyReturnable && (
+                                <button type="button" className={btn} disabled={busy === o.key}
+                                  onClick={() => openReturn(o)}>Retour</button>
+                              )}
+                              <button type="button" className={btn + " text-destructive"} disabled={busy === o.key || block !== null}
+                                title={block ?? "Supprimer la commande"} onClick={() => remove(o)}>Supprimer</button>
+                            </div>
+                            {block && <p className="mt-2 text-xs text-muted-foreground">Suppression impossible : {block}</p>}
+
+                            {returning === o.key && (
+                              <div className="mt-4 space-y-3 rounded-md border p-4 text-sm" onClick={(e) => e.stopPropagation()}>
+                                {o.lines.filter((l) => RETURNABLE_STATUSES.includes(l.status)).length > 1 && (
+                                  <div className="space-y-1">
+                                    <p className="text-xs font-medium text-muted-foreground">Produit(s) concerné(s) par ce retour :</p>
+                                    <ul className="space-y-1">
+                                      {o.lines.filter((l) => RETURNABLE_STATUSES.includes(l.status)).map((l) => (
+                                        <li key={l.id}>
+                                          <label className="flex items-center gap-2">
+                                            <input type="checkbox" className="h-4 w-4" checked={returnIds.includes(l.id)}
+                                              onChange={() => toggleReturnId(l.id)} />
+                                            {l.qty}× {l.productName}{l.color ? " · " + l.color : ""}{l.size ? " · " + l.size : ""} — {money(l.total)}
+                                          </label>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+                                <label className="flex items-center gap-2">
+                                  <input type="checkbox" className="h-4 w-4" checked={received}
+                                    onChange={(e) => setReceived(e.target.checked)} /> Produit reçu
+                                </label>
+                                <label className="flex items-center gap-2">
+                                  <input type="checkbox" className="h-4 w-4" checked={defective}
+                                    onChange={(e) => setDefective(e.target.checked)} /> Produit défectueux
+                                </label>
+                                <p className="text-xs text-muted-foreground">
+                                  {received && !defective ? "Remise en stock vendable." : "Pas de remise en stock vendable."}
+                                </p>
+                                <input aria-label="Note de retour" placeholder="Note (optionnel)" maxLength={500} className={field + " w-full"}
+                                  value={note} onChange={(e) => setNote(e.target.value)} />
+                                <button type="button" className={btn} disabled={busy === o.key || returnIds.length === 0} onClick={() => confirmReturn(o)}>
+                                  Enregistrer le retour
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+
+===== src\routes\admin\products.tsx
+import { createFileRoute, Link, Outlet, useMatches } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Copy, Eye, EyeOff, ImageIcon, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  PAGE_SIZE,
+  deleteProduct,
+  duplicateProduct,
+  listCategoryOptions,
+  listProducts,
+  setProductStatus,
+  type CategoryOption,
+  type ProductOrigin,
+  type ProductListResult,
+  type ProductListRow,
+  type ProductStatus,
+} from "@/integrations/supabase/products-admin";
+
+export const Route = createFileRoute("/admin/products")({
+  head: () => ({ meta: [{ title: "Produits | FAMELIO SHOP Admin" }, { name: "robots", content: "noindex" }] }),
+  component: AdminProductsLayout,
+});
+
+function AdminProductsLayout() {
+  const matches = useMatches();
+  const isList = matches[matches.length - 1]?.routeId === "/admin/products";
+  return isList ? <ProductsListPage /> : <Outlet />;
+}
+
+const STATUS_BADGE: Record<ProductStatus, { label: string; cls: string }> = {
+  draft: { label: "Brouillon", cls: "bg-muted text-muted-foreground" },
+  published: { label: "Publié", cls: "bg-success/15 text-success" },
+  hidden: { label: "Masqué", cls: "bg-muted text-muted-foreground" },
+};
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
+const fieldCls = "h-10 rounded-md border border-input bg-card px-3 text-sm";
+const actionBtn =
+  "inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50";
+
+function formatPrice(p: ProductListRow): string {
+  return `${p.price.toFixed(3)} TND`;
+}
+
+function ProductsListPage() {
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<ProductStatus | "all">("all");
+  const [categoryId, setCategoryId] = useState("all");
+  const [origin, setOrigin] = useState<ProductOrigin | "all">("all");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<ProductListResult>({ rows: [], total: 0 });
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const lastPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
+  const categoryName = useMemo(() => new Map(categories.map((c) => [c.id, c.name_fr] as const)), [categories]);
+
+  useEffect(() => {
+    const t = setTimeout(() => { setSearch(searchInput); setPage(1); }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  useEffect(() => {
+    listCategoryOptions().then(setCategories).catch((e) => setError(errMsg(e)));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    listProducts({ page, search, status, categoryId, origin })
+      .then((res) => { if (!cancelled) { setData(res); setError(null); } })
+      .catch((e) => { if (!cancelled) setError(errMsg(e)); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [page, search, status, categoryId, origin, reloadKey]);
+
+  useEffect(() => {
+    if (!loading && data.rows.length === 0 && page > 1 && data.total > 0) setPage(lastPage);
+  }, [loading, data, page, lastPage]);
+
+  const act = async (id: string, fn: () => Promise<unknown>, okMsg: string) => {
+    setBusyId(id);
+    setError(null);
+    setNotice(null);
+    try {
+      await fn();
+      setNotice(okMsg);
+      setReloadKey((k) => k + 1);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const togglePublish = (p: ProductListRow) => {
+    if (p.status !== "published" && p.price <= 0) {
+      setError("Définissez un prix supérieur à 0 avant de publier ce produit.");
+      return;
+    }
+    void act(p.id, () => setProductStatus(p.id, p.status === "published" ? "draft" : "published"),
+      p.status === "published" ? "Produit dépublié (brouillon)." : "Produit publié.");
+  };
+
+  const onDelete = (p: ProductListRow) => {
+    if (!window.confirm(`Supprimer définitivement « ${p.name_fr} » ? Cette action est irréversible.`)) return;
+    void act(p.id, () => deleteProduct(p.id), "Produit supprimé.");
+  };
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
+        <div>
+          <h1 className="text-xl font-display">Produits</h1>
+          <Link to="/admin" className="text-xs text-muted-foreground underline underline-offset-4">Tableau de bord</Link>
+        </div>
+        <Link to="/admin/products/new" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
+          <Plus className="h-4 w-4" aria-hidden /> Ajouter un produit
+        </Link>
+      </header>
+
+      <main className="container-page py-8">
+        <div className="mb-6 flex flex-wrap gap-3">
+          <input type="search" aria-label="Rechercher un produit" placeholder="Rechercher (FR, IT, AR)…" value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)} className={fieldCls + " w-64"} />
+          <select aria-label="Filtrer par statut" value={status}
+            onChange={(e) => { setStatus(e.target.value as ProductStatus | "all"); setPage(1); }} className={fieldCls}>
+            <option value="all">Tous les statuts</option>
+            <option value="draft">Brouillon</option>
+            <option value="published">Publié</option>
+            <option value="hidden">Masqué</option>
+          </select>
+          <select aria-label="Filtrer par catégorie" value={categoryId}
+            onChange={(e) => { setCategoryId(e.target.value); setPage(1); }} className={fieldCls}>
+            <option value="all">Toutes les catégories</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name_fr}{c.is_active ? "" : " (masquée)"}</option>)}
+          </select>
+          <select aria-label="Filtrer par origine" value={origin}
+            onChange={(e) => { setOrigin(e.target.value as ProductOrigin | "all"); setPage(1); }} className={fieldCls}>
+            <option value="all">Toutes les origines</option>
+            <option value="tunisia">Tunisie</option>
+            <option value="italy">Italie</option>
+          </select>
+        </div>
+
+        {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+        {notice && <div role="status" className="mb-4 rounded-md border bg-card p-3 text-sm">{notice}</div>}
+
+        {loading && data.rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : data.rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aucun produit trouvé.</p>
+        ) : (
+          <div className={"overflow-x-auto rounded-lg border bg-card" + (loading ? " opacity-60" : "")}>
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Image</th>
+                  <th className="px-4 py-3">Produit</th>
+                  <th className="px-4 py-3">Catégorie</th>
+                  <th className="px-4 py-3">Prix</th>
+                  <th className="px-4 py-3">Statut</th>
+                  <th className="px-4 py-3">Variantes</th>
+                  <th className="px-4 py-3">Stock</th>
+                  <th className="px-4 py-3">Créé le</th>
+                  <th className="px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((p) => {
+                  const busy = busyId === p.id;
+                  const badge = STATUS_BADGE[p.status];
+                  return (
+                    <tr key={p.id} className="border-t align-middle">
+                      <td className="px-4 py-3">
+                        <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-md border bg-placeholder">
+                          {p.imageUrl ? (
+                            <img src={p.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                          ) : (
+                            <ImageIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 font-medium">
+                        {p.name_fr}
+                        {p.is_featured && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">Mis en avant</span>}
+                      </td>
+                      <td className="px-4 py-3">{p.category_id ? (categoryName.get(p.category_id) ?? "—") : "—"}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {formatPrice(p)}
+                        {p.original_price !== null && p.original_price > p.price && (
+                          <s className="ms-2 text-xs text-muted-foreground">{p.original_price}</s>
+                        )}
+                      </td>
+                      <td className="px-4 py-3"><span className={"rounded px-2 py-0.5 text-xs " + badge.cls}>{badge.label}</span></td>
+                      <td className="px-4 py-3">{p.variantCount}</td>
+                      <td className="px-4 py-3 text-muted-foreground">—</td>
+                      <td className="px-4 py-3 whitespace-nowrap">{new Date(p.created_at).toLocaleDateString("fr-FR")}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          <Link to="/admin/products/$productId" params={{ productId: p.id }} className={actionBtn}>
+                            <Pencil className="h-3.5 w-3.5" aria-hidden /> Modifier
+                          </Link>
+                          {p.status === "published" && (
+                            <Link to="/product/$slug" params={{ slug: p.id }} target="_blank" rel="noreferrer" className={actionBtn}>Aperçu</Link>
+                          )}
+                          <button type="button" className={actionBtn} disabled={busy} onClick={() => togglePublish(p)}>
+                            {p.status === "published" ? <EyeOff className="h-3.5 w-3.5" aria-hidden /> : <Eye className="h-3.5 w-3.5" aria-hidden />}
+                            {p.status === "published" ? "Dépublier" : "Publier"}
+                          </button>
+                          <button type="button" className={actionBtn} disabled={busy}
+                            onClick={() => void act(p.id, () => duplicateProduct(p.id), "Produit dupliqué (brouillon).")}>
+                            <Copy className="h-3.5 w-3.5" aria-hidden /> Dupliquer
+                          </button>
+                          <button type="button" className={actionBtn + " text-destructive"} disabled={busy} onClick={() => onDelete(p)}>
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden /> Supprimer
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {data.total > 0 && (
+          <nav aria-label="Pagination" className="mt-6 flex items-center justify-between text-sm">
+            <p className="text-muted-foreground">{data.total} produit{data.total > 1 ? "s" : ""}</p>
+            <div className="flex items-center gap-2">
+              <button type="button" className={actionBtn} disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)} aria-label="Page précédente">
+                <ChevronLeft className="h-4 w-4" aria-hidden />
+              </button>
+              <span aria-live="polite">Page {Math.min(page, lastPage)} / {lastPage}</span>
+              <button type="button" className={actionBtn} disabled={page >= lastPage || loading} onClick={() => setPage((p) => p + 1)} aria-label="Page suivante">
+                <ChevronRight className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+          </nav>
+        )}
+      </main>
+    </div>
+  );
+}
+
+
+===== src\routes\admin\route.tsx
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured } from "@/integrations/supabase/config";
+import { isCurrentUserAdmin } from "@/integrations/supabase/admin-db";
+
+// Routes under /admin that must stay reachable without an authorized admin
+// session: the login form itself, and the two password-recovery steps.
+const PUBLIC_ADMIN_PATHS = ["/admin/login", "/admin/forgot-password", "/admin/reset-password"];
+
+export const Route = createFileRoute("/admin")({
+  // The admin area is browser-only: the session lives in the browser, and every
+  // privileged operation is enforced by the database (RLS + is_admin() RPCs).
+  // Remove this line if the GitHub Pages build objects to it.
+  ssr: false,
+  beforeLoad: async ({ location }) => {
+    if (PUBLIC_ADMIN_PATHS.includes(location.pathname)) return;
+
+    if (!isSupabaseConfigured) {
+      throw redirect({ to: "/admin/login" });
+    }
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      throw redirect({ to: "/admin/login" });
+    }
+
+    // UX gate only: the database independently enforces admin rights.
+    let admin = false;
+    try {
+      admin = await isCurrentUserAdmin();
+    } catch {
+      admin = false;
+    }
+    if (!admin) {
+      throw redirect({ to: "/admin/login" });
+    }
+  },
+  component: () => <Outlet />,
+});
+
+
+===== src\routes\admin\stock.tsx
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { listStock, type StockRow } from "@/integrations/supabase/stock-admin";
+
+export const Route = createFileRoute("/admin/stock")({
+  component: StockPage,
+});
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
+
+function StockPage() {
+  const [rows, setRows] = useState<StockRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [threshold, setThreshold] = useState(3);
+  const [lowOnly, setLowOnly] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    listStock()
+      .then((r) => { if (!cancelled) setRows(r); })
+      .catch((e) => { if (!cancelled) setError(errMsg(e)); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const low = (n: number) => n <= threshold;
+  const shown = rows.filter((r) => !lowOnly || low(r.quantity));
+  const lowCount = rows.filter((r) => low(r.quantity)).length;
+  const cell = (n: number) => (n === 0 ? "font-semibold text-destructive" : low(n) ? "font-semibold text-promo" : "");
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
+        <h1 className="text-xl font-display">Stock</h1>
+        <Link to="/admin" className="text-sm text-muted-foreground underline underline-offset-4">Tableau de bord</Link>
+      </header>
+      <main className="container-page max-w-4xl py-8">
+        <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
+          <label className="flex items-center gap-2">
+            Alerte quand le stock est ≤
+            <input type="number" min={0} className="h-10 w-20 rounded-md border border-input bg-card px-3 text-sm" value={threshold}
+              onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" className="h-4 w-4" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />
+            Stock bas seulement
+          </label>
+          <span className="text-muted-foreground">{lowCount} variante(s) à réapprovisionner</span>
+        </div>
+
+        {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : shown.length === 0 ? (
+          <p className="rounded-lg border border-dashed bg-card p-6 text-sm text-muted-foreground">Aucune variante à afficher.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border bg-card">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Produit</th>
+                  <th className="px-4 py-3">Variante</th>
+                  <th className="px-4 py-3">Quantité</th>
+                  <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.variantId} className="border-t align-middle">
+                    <td className="px-4 py-3 font-medium">{r.productName}</td>
+                    <td className="px-4 py-3">
+                      {r.label}
+                      {!r.active && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">Inactive</span>}
+                    </td>
+                    <td className={"px-4 py-3 " + cell(r.quantity)}>{r.quantity}</td>
+                    <td className="px-4 py-3">
+                      <Link to="/admin/products/$productId" params={{ productId: r.productId }} className="text-xs underline underline-offset-4">Modifier</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+
+===== src\routes\admin.forgot-password.tsx
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/admin/forgot-password")({
+  component: ForgotPassword,
+});
+
+function ForgotPassword() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "sent" | "error">("idle");
+
+  // The app can be mounted under a sub-path (e.g. /artyfam on GitHub Pages),
+  // so the recovery link has to carry the router's base path.
+  const basePath = router.basepath.replace(/\/+$/, "");
+
+  const submit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setStatus("loading");
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}${basePath}/admin/reset-password`,
+    });
+    // Never reveal whether the email exists: same message either way.
+    setStatus(error ? "error" : "sent");
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-surface px-4">
+      <div className="w-full max-w-sm rounded-lg border bg-card p-8 shadow-soft">
+        <h1 className="text-center text-2xl font-display">Mot de passe oublié</h1>
+        <p className="mt-2 text-center text-sm text-muted-foreground">
+          Entrez votre email, nous vous enverrons un lien de réinitialisation.
+        </p>
+
+        {status === "sent" ? (
+          <div
+            role="status"
+            className="mt-6 flex items-start gap-2 rounded-md border border-primary/40 bg-primary/5 p-3 text-sm"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>
+              Si un compte existe avec cet email, un lien de réinitialisation a été envoyé.
+            </span>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            {status === "error" && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                Une erreur est survenue. Réessayez plus tard.
+              </div>
+            )}
+            <div>
+              <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={status === "loading"}
+              className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground disabled:opacity-60"
+            >
+              {status === "loading" && <Loader2 className="h-4 w-4 animate-spin" />}
+              {status === "loading" ? "Envoi..." : "Envoyer le lien"}
+            </button>
+          </form>
+        )}
+
+        <p className="mt-6 text-center text-sm">
+          <Link
+            to="/admin/login"
+            className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Retour à la connexion
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+
+
+===== src\routes\admin.login.tsx
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured } from "@/integrations/supabase/config";
+
+export const Route = createFileRoute("/admin/login")({
+  component: AdminLogin,
+});
+
+function AdminLogin() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [devDetail, setDevDetail] = useState<string | null>(null);
+
+  const submit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setStatus("loading");
+    setDevDetail(null);
+
+    if (!isSupabaseConfigured) {
+      setStatus("error");
+      return;
+    }
+
+    if (import.meta.env.DEV) {
+      // eslint-disable-next-line no-console
+    }
+
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+    if (error) {
+      setStatus("error");
+      if (import.meta.env.DEV) {
+        const code = (error as { code?: string }).code;
+        const kind = error.message?.toLowerCase().includes("invalid login")
+          ? "invalid_credentials"
+          : error.status === 429
+            ? "rate_limited"
+            : error.status != null && error.status >= 500
+              ? "server_error"
+              : error.message?.toLowerCase().includes("fetch")
+                ? "network_or_config"
+                : "other";
+        setDevDetail(
+          `[dev only] kind=${kind} status=${error.status ?? "n/a"} code=${code ?? "n/a"} message="${error.message}"`,
+        );
+      }
+      return;
+    }
+    navigate({ to: "/admin" });
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-surface px-4">
+      <div className="w-full max-w-sm rounded-lg border bg-card p-8 shadow-soft">
+        <h1 className="text-center text-2xl font-display">FAMELIO SHOP Admin</h1>
+        <p className="mt-2 text-center text-sm text-muted-foreground">
+          Connectez-vous pour acceder au tableau de bord.
+        </p>
+        <form onSubmit={submit} className="mt-6 space-y-4">
+          {status === "error" && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              Identifiants invalides ou acces refuse.
+            </div>
+          )}
+          {!isSupabaseConfigured && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              Connexion Supabase non configuree pour ce deploiement.
+            </div>
+          )}
+          {import.meta.env.DEV && devDetail && (
+            <div className="rounded-md border border-dashed border-muted-foreground/40 p-2 font-mono text-xs text-muted-foreground">
+              {devDetail}
+            </div>
+          )}
+          <div>
+            <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+          <div>
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
+              Mot de passe
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={status === "loading" || !isSupabaseConfigured}
+            className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground disabled:opacity-60"
+          >
+            {status === "loading" && <Loader2 className="h-4 w-4 animate-spin" />}
+            {status === "loading" ? "Connexion..." : "Se connecter"}
+          </button>
+          <p className="text-center text-sm">
+            <Link
+              to="/admin/forgot-password"
+              className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            >
+              Mot de passe oublie ?
+            </Link>
+          </p>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+
+
+===== src\routes\admin.reset-password.tsx
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/admin/reset-password")({
+  component: ResetPassword,
+});
+
+function ResetPassword() {
+  const navigate = useNavigate();
+  const [ready, setReady] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "done" | "error" | "invalid">("idle");
+
+  useEffect(() => {
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    if (hash.get("error")) {
+      setStatus("invalid");
+      return;
+    }
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") setReady(true);
+    });
+
+    const timeout = setTimeout(() => {
+      setReady((r) => {
+        if (!r) setStatus("invalid");
+        return r;
+      });
+    }, 5000);
+
+    return () => { sub.subscription.unsubscribe(); clearTimeout(timeout); };
+  }, []);
+
+  const submit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (password.length < 8) { setStatus("error"); return; }
+    if (password !== confirm) { setStatus("error"); return; }
+    setStatus("loading");
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) { setStatus("error"); return; }
+    setStatus("done");
+    setTimeout(() => navigate({ to: "/admin/login" }), 2000);
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-surface px-4">
+      <div className="w-full max-w-sm rounded-lg border bg-card p-8 shadow-soft">
+        <h1 className="text-center text-2xl font-display">Nouveau mot de passe</h1>
+
+        {status === "invalid" ? (
+          <div className="mt-6 space-y-4">
+            <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>Lien invalide ou expire.</span>
+            </div>
+            <Link
+              to="/admin/forgot-password"
+              className="inline-flex h-11 w-full items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-surface"
+            >
+              Redemander un lien
+            </Link>
+          </div>
+        ) : status === "done" ? (
+          <div role="status" className="mt-6 flex items-start gap-2 rounded-md border border-primary/40 bg-primary/5 p-3 text-sm">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>Mot de passe mis a jour. Redirection...</span>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            <p className="text-center text-sm text-muted-foreground">Choisissez un nouveau mot de passe (8 caracteres minimum).</p>
+            {status === "error" && (
+              <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>Mots de passe invalides ou differents.</span>
+              </div>
+            )}
+            <div>
+              <label htmlFor="password" className="mb-1.5 block text-sm font-medium">Nouveau mot de passe</label>
+              <input
+                id="password" type="password" required minLength={8} autoComplete="new-password"
+                value={password} onChange={(e) => setPassword(e.target.value)}
+                className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <div>
+              <label htmlFor="confirm" className="mb-1.5 block text-sm font-medium">Confirmer le mot de passe</label>
+              <input
+                id="confirm" type="password" required minLength={8} autoComplete="new-password"
+                value={confirm} onChange={(e) => setConfirm(e.target.value)}
+                className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+            <button
+              type="submit" disabled={status === "loading" || !ready}
+              className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground disabled:opacity-60"
+            >
+              {status === "loading" && <Loader2 className="h-4 w-4 animate-spin" />}
+              {!ready ? "Verification du lien..." : status === "loading" ? "Mise a jour..." : "Mettre a jour"}
+            </button>
+          </form>
+        )}
+
+        <p className="mt-6 text-center text-sm">
+          <Link to="/admin/login" className="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+            Retour a la connexion
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+
+===== src\routes\category.$slug.tsx
+import { createFileRoute, redirect } from "@tanstack/react-router";
+
+// Dedicated category pages are retired. Old links go to the shop; real
+// (Supabase) category ids keep their filter, the three legacy static slugs do not.
+const LEGACY = new Set(["vetements", "chaussures", "sacs"]);
+
+export const Route = createFileRoute("/category/$slug")({
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: "/shop",
+      search: LEGACY.has(params.slug) ? {} : { cat: params.slug },
+      replace: true,
+    });
+  },
+});
+
+
+
+===== src\routes\checkout.tsx
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { useStore } from "@/lib/store";
+import { placeOrder } from "@/integrations/supabase/storefront";
+import { STORE } from "@/data/config";
+import { seo } from "@/lib/seo";
+import { PageHeader } from "@/components/store/bits";
+import { OrderSummary, useCartLines } from "@/components/store/OrderSummary";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/checkout")({
+  head: () => seo("Commande", "Finalisez votre commande FAMELIO SHOP — paiement à la livraison."),
+  component: Checkout,
+});
+
+const ORDER_ERRORS: Record<string, Record<"fr" | "it" | "ar" | "en", string>> = {
+  out_of_stock: {
+    fr: "Un article de votre panier n'est plus disponible en quantité suffisante. Modifiez votre panier.",
+    en: "An item in your cart is no longer available in the requested quantity. Please update your cart.",
+    it: "Un articolo del carrello non è più disponibile nella quantità richiesta. Modifica il carrello.",
+    ar: "أحد المنتجات في سلتك لم يعد متوفراً بالكمية المطلوبة. عدّل سلتك.",
+  },
+  variant_not_found: {
+    fr: "Cette combinaison couleur/taille n'existe plus.",
+    en: "This colour/size combination no longer exists.",
+    it: "Questa combinazione colore/taglia non esiste più.",
+    ar: "هذه التشكيلة من اللون والمقاس لم تعد موجودة.",
+  },
+  product_unavailable: {
+    fr: "Un produit de votre panier n'est plus en vente.",
+    en: "A product in your cart is no longer on sale.",
+    it: "Un prodotto del carrello non è più in vendita.",
+    ar: "أحد المنتجات في سلتك لم يعد متاحاً للبيع.",
+  },
+  not_offered: {
+    fr: "Un produit de votre panier n'est pas vendu dans ce pays.",
+    en: "A product in your cart is not sold in this country.",
+    it: "Un prodotto del carrello non è venduto in questo paese.",
+    ar: "أحد المنتجات في سلتك غير متوفر في هذا البلد.",
+  },
+};
+
+type Fields = {
+  firstName: string;
+  lastName: string;
+  region: string;
+  address: string;
+  phone: string;
+};
+const empty: Fields = { firstName: "", lastName: "", region: "", address: "", phone: "" };
+
+function Checkout() {
+  const { t, lang, hydrated, cart, removeLine } = useStore();
+  const { lines, ready } = useCartLines();
+  const navigate = useNavigate();
+  const [v, setV] = useState<Fields>(empty);
+  const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({});
+  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [errorDetail, setErrorDetail] = useState("");
+
+  const validate = () => {
+    const e: typeof errors = {};
+    (Object.keys(v) as (keyof Fields)[]).forEach((k) => {
+      if (!v[k].trim()) e[k] = t.validation.required;
+    });
+    if (!e.address && v.address.trim().length < 8) e.address = t.validation.min;
+    const digits = v.phone.replace(/[\s+\-()]/g, "");
+    if (!e.phone && !/^\d{8,13}$/.test(digits)) e.phone = t.validation.phone;
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const submit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!validate() || lines.length === 0) {
+      setStatus("idle");
+      return;
+    }
+    setStatus("loading");
+    setErrorDetail("");
+    try {
+      const ref = await placeOrder({
+        name: (v.firstName + " " + v.lastName).trim(),
+        phone: v.phone.trim(),
+        address: v.address.trim() + ", " + v.region,
+        lines: lines.map((l) => ({
+          product_id: l.slug,
+          color: l.color,
+          size: l.size,
+          qty: l.qty,
+        })),
+      });
+      cart.forEach((l) => removeLine(l.id));
+      await navigate({ to: "/order-confirmation/$reference", params: { reference: ref } });
+    } catch (e) {
+      const raw = e instanceof Error ? e.message : "";
+      const key = Object.keys(ORDER_ERRORS).find((k) => raw.includes(k));
+      setErrorDetail(key ? (ORDER_ERRORS[key]?.[lang] ?? "") : "");
+      setStatus("error");
+    }
+  };
+
+  if (hydrated && ready && lines.length === 0) {
+    return (
+      <>
+        <PageHeader title={t.checkout.title} />
+        <div className="container-page py-16 text-center">
+          <p className="font-display text-3xl">{t.cart.empty}</p>
+          <Link
+            to="/shop"
+            className="mt-7 inline-flex h-12 items-center rounded-md bg-primary px-7 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+          >
+            {t.cart.continue}
+          </Link>
+        </div>
+      </>
+    );
+  }
+
+  const input = (k: keyof Fields) =>
+    cn(
+      "h-12 w-full rounded-md border bg-background px-3 text-base transition hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
+      errors[k] ? "border-destructive" : "border-input",
+    );
+  const F = ({
+    k,
+    label,
+    children,
+  }: {
+    k: keyof Fields;
+    label: string;
+    children: React.ReactNode;
+  }) => (
+    <div>
+      <label htmlFor={k} className="mb-1.5 block text-sm font-medium">
+        {label}
+      </label>
+      {children}
+      {errors[k] && (
+        <p id={`${k}-err`} className="mt-1.5 text-sm text-destructive">
+          {errors[k]}
+        </p>
+      )}
+    </div>
+  );
+  const bind = (k: keyof Fields) => ({
+    id: k,
+    value: v[k],
+    "aria-invalid": !!errors[k],
+    "aria-describedby": errors[k] ? `${k}-err` : undefined,
+    onChange: (
+      e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
+    ) => setV((p) => ({ ...p, [k]: e.target.value })),
+    className: input(k),
+  });
+  const stepBadge =
+    "inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground";
+
+  return (
+    <>
+      <PageHeader title={t.checkout.title} />
+      <div className="container-page py-8 md:py-12">
+        <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-12">
+          <div className="space-y-6">
+            {Object.keys(errors).length > 0 && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {t.validation.fixErrors}
+              </div>
+            )}
+            {status === "error" && (
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm"
+              >
+                <p className="font-semibold text-destructive">{t.checkout.errorTitle}</p>
+                <p className="mt-1 text-muted-foreground">
+                  {errorDetail || t.checkout.errorText}
+                </p>
+              </div>
+            )}
+            <section className="rounded-xl border bg-card p-5 md:p-7">
+              <h2 className="mb-6 flex items-center gap-3 font-sans text-base font-semibold">
+                <span className={stepBadge} aria-hidden>
+                  1
+                </span>
+                {t.checkout.contact}
+              </h2>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {F({
+                  k: "firstName",
+                  label: t.checkout.firstName,
+                  children: <input autoComplete="given-name" {...bind("firstName")} />,
+                })}
+                {F({
+                  k: "lastName",
+                  label: t.checkout.lastName,
+                  children: <input autoComplete="family-name" {...bind("lastName")} />,
+                })}
+                <div>
+                  <label htmlFor="country" className="mb-1.5 block text-sm font-medium">
+                    {t.checkout.country}
+                  </label>
+                  <input
+                    id="country"
+                    readOnly
+                    value={t.origin.tunisia}
+                    className="h-12 w-full rounded-md border border-input bg-muted px-3 text-base sm:text-sm"
+                  />
+                </div>
+                {F({
+                  k: "region",
+                  label: t.checkout.region,
+                  children: (
+                    <select {...bind("region")}>
+                      <option value="">{t.checkout.selectRegion}</option>
+                      {STORE.regions.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  ),
+                })}
+                <div className="sm:col-span-2">
+                  {F({
+                    k: "address",
+                    label: t.checkout.address,
+                    children: (
+                      <textarea
+                        rows={3}
+                        autoComplete="street-address"
+                        {...bind("address")}
+                        className={cn(input("address"), "h-auto py-3")}
+                      />
+                    ),
+                  })}
+                </div>
+                {F({
+                  k: "phone",
+                  label: t.checkout.phone,
+                  children: (
+                    <input
+                      type="tel"
+                      dir="ltr"
+                      autoComplete="tel"
+                      placeholder="+216"
+                      {...bind("phone")}
+                    />
+                  ),
+                })}
+              </div>
+            </section>
+            <section className="rounded-xl border bg-card p-5 md:p-7">
+              <h2 className="mb-5 flex items-center gap-3 font-sans text-base font-semibold">
+                <span className={stepBadge} aria-hidden>
+                  2
+                </span>
+                {t.checkout.payment}
+              </h2>
+              <label className="flex items-start gap-3 rounded-lg border-2 border-primary bg-background p-4">
+                <input
+                  type="radio"
+                  checked
+                  readOnly
+                  name="payment"
+                  className="mt-1 h-4 w-4 accent-[var(--primary)]"
+                />
+                <span>
+                  <span className="block text-sm font-semibold">{t.checkout.cod}</span>
+                  <span className="mt-0.5 block text-sm text-muted-foreground">
+                    {t.checkout.codText}
+                  </span>
+                </span>
+              </label>
+            </section>
+          </div>
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <OrderSummary>
+              <ul className="mt-5 space-y-2 border-t pt-4 text-sm text-muted-foreground">
+                {lines.map((l) => (
+                  <li key={l.id} className="flex justify-between gap-2">
+                    <span>
+                      {l.qty}× {l.product.name[lang]}{" "}
+                      {l.colorObj ? " · " + l.colorObj.name[lang] : ""}
+                      {l.size !== "-" ? ` · ${l.size}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="submit"
+                disabled={status === "loading"}
+                className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60"
+              >
+                {status === "loading" && <Loader2 className="h-4 w-4 animate-spin" />}
+                {status === "loading" ? t.checkout.placing : t.checkout.place}
+              </button>
+            </OrderSummary>
+          </div>
+        </form>
+      </div>
+    </>
+  );
+}
+
+
+
+===== src\routes\contact.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { Instagram, Mail, MessageCircle } from "lucide-react";
+import { useState } from "react";
+import { seo } from "@/lib/seo";
+import { useStore } from "@/lib/store";
+import { CONTACT, INSTAGRAM_URL, WHATSAPP_NUMBER, whatsappLink } from "@/data/config";
+import { PageHeader } from "@/components/store/bits";
+
+export const Route = createFileRoute("/contact")({
+  head: () =>
+    seo("Contact", "Contactez FAMELIO SHOP pour toute question sur un produit ou une commande."),
+  component: Contact,
+});
+
+function Contact() {
+  const { t } = useStore();
+  const [sent, setSent] = useState(false);
+  const f =
+    "mt-1.5 h-12 w-full rounded-md border border-input bg-background px-3 text-base transition hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm";
+  const wa = whatsappLink("Bonjour FAMELIO SHOP, j'ai une question.");
+  const email = CONTACT.email;
+  const row =
+    "flex min-h-14 items-center gap-4 rounded-xl border bg-card p-4 transition hover:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const iconBox =
+    "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground";
+  const hasChannels = Boolean(email || (WHATSAPP_NUMBER && wa) || INSTAGRAM_URL);
+
+  return (
+    <>
+      <PageHeader title={t.pages.contactTitle} subtitle={t.pages.contactText} />
+      <div
+        className={
+          hasChannels
+            ? "container-page grid gap-10 py-10 md:py-14 lg:grid-cols-[1fr_22rem] lg:gap-16"
+            : "container-page max-w-xl py-10 md:py-14"
+        }
+      >
+        <form
+          className="space-y-5 rounded-xl border bg-card p-5 md:p-8"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSent(true);
+          }}
+        >
+          <label className="block text-sm font-medium">
+            {t.pages.name}
+            <input required autoComplete="name" className={f} />
+          </label>
+          <label className="block text-sm font-medium">
+            {t.pages.email}
+            <input required type="email" autoComplete="email" className={f} />
+          </label>
+          <label className="block text-sm font-medium">
+            {t.pages.message}
+            <textarea required rows={5} className={`${f} h-auto py-3`} />
+          </label>
+          <button className="inline-flex h-12 items-center rounded-md bg-primary px-8 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            {t.pages.send}
+          </button>
+          {sent && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t.pages.sentPreview}
+            </p>
+          )}
+        </form>
+
+        {hasChannels && (
+          <aside aria-label="Contact" className="space-y-3">
+            {WHATSAPP_NUMBER && wa && (
+              <a href={wa} target="_blank" rel="noreferrer" className={row}>
+                <span className={iconBox}>
+                  <MessageCircle className="h-5 w-5" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold">WhatsApp</span>
+                  <span className="block text-sm text-muted-foreground" dir="ltr">
+                    {`+${WHATSAPP_NUMBER}`}
+                  </span>
+                </span>
+              </a>
+            )}
+            {email && (
+              <a href={`mailto:${email}`} className={row}>
+                <span className={iconBox}>
+                  <Mail className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">Email</span>
+                  <span className="block truncate text-sm text-muted-foreground">{email}</span>
+                </span>
+              </a>
+            )}
+            {INSTAGRAM_URL && (
+              <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" className={row}>
+                <span className={iconBox}>
+                  <Instagram className="h-5 w-5" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold">Instagram</span>
+                </span>
+              </a>
+            )}
+          </aside>
+        )}
+      </div>
+    </>
+  );
+}
+
+
+
+===== src\routes\faq.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { seo } from "@/lib/seo";
+import { useStore } from "@/lib/store";
+import { PageHeader } from "@/components/store/bits";
+
+export const Route = createFileRoute("/faq")({
+  head: () => seo("FAQ", "Questions fréquentes sur la livraison, le paiement et les retours FAMELIO SHOP."),
+  component: Faq,
+});
+
+function Faq() {
+  const { t } = useStore();
+  return (
+    <>
+      <PageHeader title={t.pages.faqTitle} />
+      <div className="container-page max-w-3xl space-y-3 py-12">
+        {t.pages.faq.map(([q, a]) => (
+          <details key={q} className="rounded-lg border bg-card p-5">
+            <summary className="cursor-pointer font-medium">{q}</summary>
+            <p className="mt-3 text-sm text-muted-foreground">{a}</p>
+          </details>
+        ))}
+      </div>
+    </>
+  );
+}
+
+
+
+===== src\routes\index.tsx
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { useStore } from "@/lib/store";
+import { parseCatalogSearch, queryCatalog } from "@/lib/shop";
+import { seo } from "@/lib/seo";
+import { fetchCategories, fetchPublishedProducts } from "@/integrations/supabase/storefront";
+import { ImagePlaceholder, Logo, Section } from "@/components/store/bits";
+import { ProductGrid } from "@/components/store/ProductCard";
+import { Pagination } from "@/components/store/Catalog";
+
+export const Route = createFileRoute("/")({
+  validateSearch: (s: Record<string, unknown>): { page?: number | undefined } => ({
+    page: parseCatalogSearch(s).page,
+  }),
+  loader: async () => {
+    const [categories, products] = await Promise.all([fetchCategories(), fetchPublishedProducts()]);
+    return { categories, products };
+  },
+  head: () => seo("Accueil", "FAMELIO SHOP — produits livrés en Tunisie."),
+  component: Home,
+});
+
+function Home() {
+  const { t, lang } = useStore();
+  const { categories, products } = Route.useLoaderData();
+  const { page } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const homeCategories = categories.filter((c) => c.showOnHome !== false);
+  const newest = [...products].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
+  const all = queryCatalog({ page }, products);
+
+  return (
+    <>
+      {/* Hero: texte à gauche, logo dans un cadre à droite (mobile: logo puis texte) */}
+      <section className="border-b bg-brand-bar">
+        <div className="container-page grid items-center gap-8 py-8 md:grid-cols-[1.15fr_0.85fr] md:gap-14 md:py-16 lg:py-20">
+          <div className="order-2 flex flex-col items-center text-center md:order-1 md:items-start md:text-start">
+            <p className="eyebrow mb-4">{t.home.heroEyebrow}</p>
+            <h1 className="max-w-xl text-4xl leading-[1.1] md:text-[44px] lg:text-[56px] lg:leading-[1.05]">
+              {t.home.heroTitle}
+            </h1>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-foreground/75">
+              {t.home.heroText}
+            </p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+              <Link
+                to="/shop"
+                className="inline-flex h-12 items-center gap-2 rounded-md bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                {t.common.shopNow} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="order-1 flex justify-center md:order-2 md:justify-end">
+            <div className="w-44 rounded-2xl border border-foreground/10 bg-background/40 p-4 shadow-[var(--shadow-soft)] backdrop-blur-[2px] sm:w-56 md:w-full md:max-w-sm md:p-8">
+              <div className="[&_img]:h-auto [&_img]:w-full">
+                <Logo size="lg" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Catégories: défilement horizontal sur téléphone, grille sur PC */}
+      {homeCategories.length > 0 && (
+        <Section title={t.home.categories} eyebrow="FAMELIO SHOP">
+          <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden">
+            {homeCategories.map((c) => (
+              <li key={c.slug} className="w-36 shrink-0 snap-start sm:w-44 md:w-auto">
+                <Link
+                  to="/shop"
+                  search={{ cat: c.slug }}
+                  className="group relative block aspect-[4/5] overflow-hidden rounded-xl border bg-surface transition hover:border-gold hover:shadow-[var(--shadow-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {c.image || !c.emoji ? (
+                    <ImagePlaceholder src={c.image} alt={c.name[lang]} />
+                  ) : (
+                    <div
+                      role="img"
+                      aria-label={c.name[lang]}
+                      className="flex h-full w-full items-center justify-center bg-placeholder text-5xl"
+                    >
+                      {c.emoji}
+                    </div>
+                  )}
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-3 pt-10 text-sm font-semibold text-white">
+                    {c.name[lang]}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {/* Nouveautés: bande de surface pour rythmer la page */}
+      {newest.length > 0 && (
+        <div className="border-y bg-surface">
+          <Section
+            title={t.home.newArrivals}
+            eyebrow={t.common.new}
+            action={
+              <Link
+                to="/shop"
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline underline-offset-4"
+              >
+                {t.common.viewAll} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+            }
+          >
+            <ProductGrid items={newest} />
+          </Section>
+        </div>
+      )}
+
+      {/* Tous les produits */}
+      <Section title={t.home.all} eyebrow={`${all.total} ${t.common.products}`}>
+        {all.items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aucun produit publié pour le moment.</p>
+        ) : (
+          <>
+            <ProductGrid items={all.items} />
+            <Pagination
+              page={all.page}
+              pages={all.pages}
+              onPage={(p) => navigate({ search: { page: p }, resetScroll: false })}
+            />
+          </>
+        )}
+      </Section>
+    </>
+  );
+}
+
+
+
+===== src\routes\order-confirmation.$reference.tsx
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CheckCircle2 } from "lucide-react";
+import { useStore } from "@/lib/store";
+
+export const Route = createFileRoute("/order-confirmation/$reference")({
+  head: () => ({ meta: [{ title: "Confirmation | FAMELIO SHOP" }, { name: "description", content: "Aperçu de confirmation de commande FAMELIO SHOP." }, { property: "og:title", content: "Confirmation | FAMELIO SHOP" }, { property: "og:description", content: "Aperçu de confirmation de commande FAMELIO SHOP." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
+  component: Confirmation,
+});
+
+function Confirmation() {
+  const { t } = useStore();
+  return (
+    <div className="container-page flex justify-center py-20">
+      <div className="max-w-lg rounded-xl border bg-card p-10 text-center shadow-soft">
+        <CheckCircle2 className="mx-auto h-12 w-12 text-gold" />
+        <h1 className="mt-6 text-4xl">{t.confirmation.title}</h1>
+        <p className="mt-4 text-sm text-muted-foreground">{t.confirmation.text}</p>
+        <Link to="/shop" className="mt-8 inline-flex h-11 items-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground">{t.confirmation.back}</Link>
+      </div>
+    </div>
+  );
+}
+
+
+===== src\routes\privacy.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { seo } from "@/lib/seo";
+import { PolicyPage } from "@/components/store/PolicyPage";
+
+export const Route = createFileRoute("/privacy")({
+  head: () => seo("Confidentialité", "Politique de confidentialité FAMELIO SHOP."),
+  component: () => <PolicyPage titleKey="privacyTitle" />,
+});
+
+
+
+===== src\routes\returns.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { seo } from "@/lib/seo";
+import { PolicyPage } from "@/components/store/PolicyPage";
+
+export const Route = createFileRoute("/returns")({
+  head: () => seo("Retours", "Conditions de retour et d'échange FAMELIO SHOP."),
+  component: () => <PolicyPage titleKey="returnsTitle" />,
+});
+
+
+
+===== src\routes\search.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { parseCatalogSearch } from "@/lib/shop";
+import { seo } from "@/lib/seo";
+import { useStore } from "@/lib/store";
+import { PageHeader } from "@/components/store/bits";
+import { Catalog } from "@/components/store/Catalog";
+import { fetchCategories, fetchPublishedProducts } from "@/integrations/supabase/storefront";
+
+export const Route = createFileRoute("/search")({
+  validateSearch: parseCatalogSearch,
+  loader: async () => {
+    const [products, categories] = await Promise.all([fetchPublishedProducts(), fetchCategories()]);
+    return { products, categories };
+  },
+  head: () => seo("Recherche", "Recherchez parmi les produits FAMELIO SHOP."),
+  component: SearchPage,
+});
+
+function SearchPage() {
+  const { t } = useStore();
+  const query = Route.useSearch();
+  const { products, categories } = Route.useLoaderData();
+
+  return (
+    <>
+      <PageHeader title={query.q ? `${t.filters.searchFor} « ${query.q} »` : t.nav.search} />
+      <Catalog query={query} hideSearch products={products} categories={categories} />
+    </>
+  );
+}
+
+
+
+===== src\routes\shipping.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { seo } from "@/lib/seo";
+import { PolicyPage } from "@/components/store/PolicyPage";
+
+export const Route = createFileRoute("/shipping")({
+  head: () => seo("Livraison", "Informations de livraison FAMELIO SHOP en Tunisie."),
+  component: () => <PolicyPage titleKey="shippingTitle" />,
+});
+
+
+
+===== src\routes\shop.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { parseCatalogSearch } from "@/lib/shop";
+import { seo } from "@/lib/seo";
+import { useStore } from "@/lib/store";
+import { PageHeader } from "@/components/store/bits";
+import { Catalog } from "@/components/store/Catalog";
+import { fetchCategories, fetchPublishedProducts } from "@/integrations/supabase/storefront";
+
+export const Route = createFileRoute("/shop")({
+  validateSearch: parseCatalogSearch,
+  loader: async () => {
+    const [products, categories] = await Promise.all([fetchPublishedProducts(), fetchCategories()]);
+    return { products, categories };
+  },
+  head: () => seo("Boutique", "Tous les produits FAMELIO SHOP : filtrez par catégorie et prix."),
+  component: Shop,
+});
+
+function Shop() {
+  const { t } = useStore();
+  const { products, categories } = Route.useLoaderData();
+  return (
+    <>
+      <PageHeader title={t.nav.shop} />
+      <Catalog query={Route.useSearch()} products={products} categories={categories} />
+    </>
+  );
+}
+
+
+===== src\routes\terms.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { seo } from "@/lib/seo";
+import { PolicyPage } from "@/components/store/PolicyPage";
+
+export const Route = createFileRoute("/terms")({
+  head: () => seo("Conditions générales", "Conditions générales de vente FAMELIO SHOP."),
+  component: () => <PolicyPage titleKey="termsTitle" />,
+});
+
+
+
+===== src\routes\__root.tsx
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  Outlet,
+  Link,
+  createRootRouteWithContext,
+  useRouter,
+  HeadContent,
+  Scripts,
+  type ErrorComponentProps,
+} from "@tanstack/react-router";
+import { useEffect, type ReactNode } from "react";
+
+import appCss from "../styles.css?url";
+import { reportRuntimeError } from "../lib/error-reporting";
+import { StoreProvider } from "@/lib/store";
+import { Header } from "@/components/store/Header";
+import { Footer } from "@/components/store/Footer";
+import { WhatsAppButton } from "@/components/store/Overlays";
+import { Toaster } from "@/components/ui/sonner";
+
+function NotFoundComponent() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-7xl font-bold text-foreground">404</h1>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          The page you're looking for doesn't exist or has been moved.
+        </p>
+        <div className="mt-6">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Go home
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
+  console.error(error);
+  const router = useRouter();
+  useEffect(() => {
+    reportRuntimeError(error, { boundary: "tanstack_root_error_component" });
+  }, [error]);
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          This page didn't load
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Something went wrong on our end. You can try refreshing or head back home.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button
+            onClick={() => {
+              router.invalidate();
+              reset();
+            }}
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Try again
+          </button>
+          <a
+            href="/"
+            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            Go home
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: "FAMELIO SHOP" },
+      { name: "description", content: "FAMELIO SHOP — boutique en ligne pour la Tunisie." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;500;600&family=Noto+Naskh+Arabic:wght@500;600&display=swap",
+      },
+      { rel: "stylesheet", href: appCss },
+      {
+        rel: "icon",
+        href: `${import.meta.env.BASE_URL}famelio-light.ico?v=4`,
+        type: "image/x-icon",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        rel: "icon",
+        href: `${import.meta.env.BASE_URL}famelio-dark.ico?v=4`,
+        type: "image/x-icon",
+        media: "(prefers-color-scheme: dark)",
+      },
+    ],
+  }),
+  shellComponent: RootShell,
+  component: RootComponent,
+  notFoundComponent: NotFoundComponent,
+  errorComponent: ErrorComponent,
+});
+
+function RootShell({ children }: { children: ReactNode }) {
+  return (
+    <html lang="fr" dir="ltr" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        {children}
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+function RootComponent() {
+  const { queryClient } = Route.useRouteContext();
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <StoreProvider>
+        <div className="flex min-h-screen flex-col">
+          <Header />
+          <main className="flex-1">
+            <Outlet />
+          </main>
+          <Footer />
+        </div>
+        <WhatsAppButton />
+        <Toaster position="top-center" />
+      </StoreProvider>
+    </QueryClientProvider>
+  );
+}
+
+
+
+===== src\lib\compress-image.ts
+// Shrinks product photos in the browser before they are uploaded:
+// max 1600 px on the longest side, re-encoded as WebP (JPEG if WebP is unavailable).
+// A 4 MB phone photo typically becomes 100-300 KB, so the storage bucket lasts much longer.
+const MAX_SIDE = 1600;
+const WEBP_QUALITY = 0.82;
+const JPEG_QUALITY = 0.85;
+const MAX_INPUT_BYTES = 25 * 1024 * 1024;
+
+function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), type, quality));
+}
+
+async function decode(file: File): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" } as unknown as ImageBitmapOptions);
+  } catch {
+    return await createImageBitmap(file);
+  }
+}
+
+export async function compressImage(file: File): Promise<File> {
+  if (file.size > MAX_INPUT_BYTES) {
+    throw new Error(`${file.name} : image trop lourde (25 Mo maximum).`);
+  }
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await decode(file);
+  } catch {
+    // Not decodable here: let the normal upload validation report it.
+    return file;
+  }
+
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const w = Math.max(1, Math.round(bitmap.width * scale));
+  const h = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    bitmap.close();
+    return file;
+  }
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close();
+
+  let blob = await toBlob(canvas, "image/webp", WEBP_QUALITY);
+  if (!blob || blob.type !== "image/webp") blob = await toBlob(canvas, "image/jpeg", JPEG_QUALITY);
+  if (!blob) return file;
+  // Already small and not resized: keep the original.
+  if (scale === 1 && blob.size >= file.size) return file;
+
+  const ext = blob.type === "image/webp" ? "webp" : "jpg";
+  const base = file.name.replace(/\.[^.]+$/, "") || "image";
+  return new File([blob], `${base}.${ext}`, { type: blob.type });
+}
+
+
+===== src\lib\error-capture.ts
+// Captures the original Error out-of-band so server.ts can recover the stack
+// when h3 has already swallowed the throw into a generic 500 Response.
+
+let lastCapturedError: { error: unknown; at: number } | undefined;
+const TTL_MS = 5_000;
+
+function record(error: unknown) {
+  lastCapturedError = { error, at: Date.now() };
+}
+
+// h3's HTTPError serializes to {"status":500,"unhandled":true,"message":"HTTPError"} —
+// no stack, no cause — so a plain console.error(error) reaches the log pipeline with
+// the failure detail stripped. Expand Error-like args into a string that keeps the
+// message, stack, and the full cause chain.
+const CAUSE_DEPTH_LIMIT = 5;
+const DESCRIPTION_LENGTH_LIMIT = 8_000;
+
+export function describeError(error: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = error;
+  for (let depth = 0; depth < CAUSE_DEPTH_LIMIT && current != null; depth++) {
+    if (!(current instanceof Error)) {
+      parts.push(typeof current === "string" ? current : safeStringify(current));
+      break;
+    }
+    const label = depth === 0 ? "" : "caused by: ";
+    const status = describeStatus(current);
+    parts.push(`${label}${current.stack ?? `${current.name}: ${current.message}`}${status}`);
+    current = current.cause;
+  }
+  return parts.join("\n").slice(0, DESCRIPTION_LENGTH_LIMIT);
+}
+
+function describeStatus(error: Error): string {
+  const { status, statusCode } = error as { status?: unknown; statusCode?: unknown };
+  const value = status ?? statusCode;
+  return typeof value === "number" ? ` (status ${value})` : "";
+}
+
+function safeStringify(value: unknown): string {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function isErrorLike(value: unknown): value is Error {
+  return value instanceof Error;
+}
+
+// Wrap console.error so errors logged by any layer — including h3's internal
+// unhandled-error logging, which this file cannot hook directly — are both
+// recorded for consumeLastCapturedError and expanded before serialization.
+const originalConsoleError = console.error.bind(console);
+console.error = (...args: unknown[]) => {
+  const expanded = args.map((arg) => {
+    if (!isErrorLike(arg)) return arg;
+    record(arg);
+    return describeError(arg);
+  });
+  originalConsoleError(...expanded);
+};
+
+if (typeof globalThis.addEventListener === "function") {
+  globalThis.addEventListener("error", (event) => record((event as ErrorEvent).error ?? event));
+  globalThis.addEventListener("unhandledrejection", (event) =>
+    record((event as PromiseRejectionEvent).reason),
+  );
+}
+
+export function consumeLastCapturedError(): unknown {
+  if (!lastCapturedError) return undefined;
+  if (Date.now() - lastCapturedError.at > TTL_MS) {
+    lastCapturedError = undefined;
+    return undefined;
+  }
+  const { error } = lastCapturedError;
+  lastCapturedError = undefined;
+  return error;
+}
+
+
+
+===== src\lib\error-page.ts
+export function renderErrorPage(): string {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>This page didn't load</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #fafafa; color: #111; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
+      .card { max-width: 28rem; width: 100%; text-align: center; padding: 2rem; }
+      h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
+      p { color: #4b5563; margin: 0 0 1.5rem; }
+      .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
+      a, button { padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
+      .primary { background: #111; color: #fff; }
+      .secondary { background: #fff; color: #111; border-color: #d1d5db; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>This page didn't load</h1>
+      <p>Something went wrong on our end. You can try refreshing or head back home.</p>
+      <div class="actions">
+        <button class="primary" onclick="location.reload()">Try again</button>
+        <a class="secondary" href="/">Go home</a>
+      </div>
+    </div>
+  </body>
+</html>`;
+}
+
+
+
+===== src\lib\error-reporting.ts
+export function reportRuntimeError(error: unknown, context: Record<string, unknown> = {}) {
+  if (typeof window === "undefined") return;
+  console.error("[runtime error]", error, {
+    route: window.location.pathname,
+    ...context,
+  });
+}
+
+
+
+===== src\lib\seo.ts
+export function seo(title: string, description: string) {
+  const full = `${title} | FAMELIO SHOP`;
+  return {
+    meta: [
+      { title: full },
+      { name: "description", content: description },
+      { property: "og:title", content: full },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  };
+}
+
+
+
+===== src\lib\shop.ts
+import type { Lang, Origin, Product } from "@/data/catalog";
+import { PAGE_SIZE, STORE } from "@/data/config";
+
+const LOCALES: Record<Lang, string> = { fr: "fr", it: "it", ar: "ar", en: "en" };
+
+/** Every price in the store is in Tunisian dinars (TND), shown with 3 decimals. */
+export function formatPrice(amount: number, lang: Lang) {
+  return new Intl.NumberFormat(`${LOCALES[lang]}-${STORE.marketCode}`, {
+    style: "currency",
+    currency: STORE.currency,
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+    numberingSystem: "latn",
+  }).format(amount);
+}
+
+export function unitPrice(p: Product) {
+  return p.salePrice ?? p.price;
+}
+
+export interface CatalogQuery {
+  q?: string | undefined;
+  cat?: string | undefined;
+  origin?: Origin | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+  size?: string | undefined;
+  color?: string | undefined;
+  promo?: boolean | undefined;
+  sort?: "newest" | "price_asc" | "price_desc" | undefined;
+  page?: number | undefined;
+}
+
+export function queryCatalog(query: CatalogQuery, products: Product[]) {
+  const q = query.q?.trim().toLowerCase();
+  let list = products.filter((p) => {
+    if (q && !Object.values(p.name).some((n) => n.toLowerCase().includes(q))) return false;
+    if (query.cat && p.category !== query.cat) return false;
+    if (p.soldInTunisia === false) return false;
+    // Origin only filters the list: it never changes price, stock or shipping.
+    if (query.origin && p.origin !== query.origin) return false;
+    const price = unitPrice(p);
+    if (query.min != null && price < query.min) return false;
+    if (query.max != null && price > query.max) return false;
+    if (query.size && !p.sizes.includes(query.size)) return false;
+    if (query.color && !p.colors.some((c) => c.key === query.color)) return false;
+    if (query.promo && !p.salePrice) return false;
+    return true;
+  });
+  const sort = query.sort ?? "newest";
+  list = [...list].sort((a, b) =>
+    sort === "price_asc" ? unitPrice(a) - unitPrice(b)
+    : sort === "price_desc" ? unitPrice(b) - unitPrice(a)
+    : b.createdAt.localeCompare(a.createdAt),
+  );
+  const total = list.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(Math.max(1, query.page ?? 1), pages);
+  return { items: list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), total, pages, page };
+}
+
+export function parseCatalogSearch(s: Record<string, unknown>): CatalogQuery {
+  const num = (v: unknown) => (v === undefined || v === "" || isNaN(Number(v)) ? undefined : Number(v));
+  const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+  const sort = str(s["sort"]);
+  const origin = str(s["origin"]);
+  return {
+    q: str(s["q"]) ?? (typeof s["q"] === "number" ? String(s["q"]) : undefined),
+    cat: str(s["cat"]),
+    origin: origin === "tunisia" || origin === "italy" ? origin : undefined,
+    min: num(s["min"]),
+    max: num(s["max"]),
+    size: str(s["size"]) ?? (typeof s["size"] === "number" ? String(s["size"]) : undefined),
+    color: str(s["color"]),
+    promo: s["promo"] === true || s["promo"] === 1 || s["promo"] === "1" ? true : undefined,
+    sort: sort === "price_asc" || sort === "price_desc" || sort === "newest" ? sort : undefined,
+    page: num(s["page"]),
+  };
+}
+
+export function cartTotals(subtotal: number) {
+  const threshold = STORE.freeDeliveryThreshold;
+  const free = threshold != null && subtotal >= threshold;
+  const delivery = subtotal === 0 || free ? 0 : STORE.deliveryFee;
+  return { subtotal, delivery, total: subtotal + delivery, free, threshold };
+}
+
+/** Estimated delivery window: starts from the shipping date (or today if it has passed). */
+export function deliveryWindow(
+  shipDate: string | undefined,
+  min: number | undefined,
+  max: number | undefined,
+  now: Date = new Date(),
+): { from: Date; to: Date } | null {
+  if (min === undefined && max === undefined) return null;
+  const lo = min ?? max ?? 0;
+  const hi = max ?? min ?? 0;
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  let start = today;
+  if (shipDate) {
+    const d = new Date(shipDate + "T00:00:00");
+    if (!Number.isNaN(d.getTime()) && d > today) start = d;
+  }
+  const add = (n: number) => {
+    const d = new Date(start);
+    d.setDate(d.getDate() + n);
+    return d;
+  };
+  return { from: add(Math.min(lo, hi)), to: add(Math.max(lo, hi)) };
+}
+
+export function formatDeliveryWindow(w: { from: Date; to: Date }, lang: Lang) {
+  const f = new Intl.DateTimeFormat(LOCALES[lang] + "-" + STORE.marketCode, {
+    day: "numeric",
+    month: "short",
+    numberingSystem: "latn",
+  });
+  return f.format(w.from) + " – " + f.format(w.to);
+}
+
+
+
+===== src\lib\store.tsx
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { translations, type Dict } from "@/i18n/translations";
+import type { Lang } from "@/data/catalog";
+
+export interface CartLine {
+  id: string; // slug|color|size
+  slug: string;
+  color: string;
+  size: string;
+  qty: number;
+}
+
+interface Store {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: Dict;
+  dir: "ltr" | "rtl";
+  theme: "light" | "dark";
+  toggleTheme: () => void;
+  cart: CartLine[];
+  addToCart: (l: Omit<CartLine, "id">) => void;
+  setQty: (id: string, qty: number) => void;
+  removeLine: (id: string) => void;
+  cartCount: number;
+  hydrated: boolean;
+}
+
+const Ctx = createContext<Store | null>(null);
+const K = { lang: "artyfam.lang", theme: "artyfam.theme", cart: "artyfam.cart" };
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>("fr");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    const l = localStorage.getItem(K.lang) as Lang | null;
+    if (l && l in translations) setLangState(l);
+    const th = localStorage.getItem(K.theme);
+    if (th === "dark" || th === "light") setTheme(th);
+    try {
+      const c = JSON.parse(localStorage.getItem(K.cart) || "[]");
+      if (Array.isArray(c)) setCart(c);
+    } catch { /* ignore */ }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    html.lang = lang;
+    html.dir = lang === "ar" ? "rtl" : "ltr";
+  }, [lang]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+
+  useEffect(() => {
+    if (hydrated) localStorage.setItem(K.cart, JSON.stringify(cart));
+  }, [cart, hydrated]);
+
+  const setLang = useCallback((l: Lang) => { setLangState(l); localStorage.setItem(K.lang, l); }, []);
+  const toggleTheme = useCallback(() => setTheme((p) => {
+    const n = p === "dark" ? "light" : "dark"; localStorage.setItem(K.theme, n); return n;
+  }), []);
+
+  const addToCart = useCallback((l: Omit<CartLine, "id">) => {
+    const id = `${l.slug}|${l.color}|${l.size}`;
+    setCart((c) => {
+      const ex = c.find((x) => x.id === id);
+      if (ex) return c.map((x) => (x.id === id ? { ...x, qty: Math.min(99, x.qty + l.qty) } : x));
+      return [...c, { ...l, id }];
+    });
+  }, []);
+  const setQty = useCallback((id: string, qty: number) =>
+    setCart((c) => c.map((x) => (x.id === id ? { ...x, qty: Math.max(1, Math.min(99, qty)) } : x))), []);
+  const removeLine = useCallback((id: string) => setCart((c) => c.filter((x) => x.id !== id)), []);
+
+  const value = useMemo<Store>(() => ({
+    lang, setLang, t: translations[lang], dir: lang === "ar" ? "rtl" : "ltr",
+    theme, toggleTheme,
+    cart, addToCart, setQty, removeLine, cartCount: cart.reduce((s, l) => s + l.qty, 0), hydrated,
+  }), [lang, setLang, theme, toggleTheme, cart, addToCart, setQty, removeLine, hydrated]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore() {
+  const s = useContext(Ctx);
+  if (!s) throw new Error("useStore must be inside StoreProvider");
+  return s;
+}
+
+
+
+===== src\lib\translate.ts
+// Free machine translation (MyMemory). Quality is basic: always review before saving.
+function chunks(text: string, max: number): string[] {
+  const parts = text.match(/[^.!?\n]+[.!?]*\s*/g) ?? [text];
+  const out: string[] = [];
+  let cur = "";
+  for (const raw of parts) {
+    let p = raw;
+    while (p.length > max) {
+      if (cur) { out.push(cur); cur = ""; }
+      out.push(p.slice(0, max));
+      p = p.slice(max);
+    }
+    if ((cur + p).length > max) { out.push(cur); cur = p; } else cur += p;
+  }
+  if (cur.trim()) out.push(cur);
+  return out;
+}
+
+export async function translateText(text: string, to: TLang, from: TLang = "fr"): Promise<string> {
+  const src = text.trim();
+  if (!src) return "";
+  const out: string[] = [];
+  for (const c of chunks(src, 450)) {
+    const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(c)}&langpair=${from}|${to}`);
+    if (!res.ok) throw new Error("Traduction indisponible.");
+    const json = (await res.json()) as { responseData?: { translatedText?: string }; responseStatus?: number | string };
+    const t = json.responseData?.translatedText;
+    if (!t || Number(json.responseStatus) !== 200) throw new Error("Traduction indisponible (limite journalière atteinte ?).");
+    out.push(t.trim());
+  }
+  return out.join(" ");
+}
+export const T_LANGS = ["fr", "en", "ar", "it"] as const;
+export type TLang = (typeof T_LANGS)[number];
+
+/** Fills only the empty languages, translating from the first filled one. */
+export async function fillTranslations(values: Record<TLang, string>): Promise<Record<TLang, string>> {
+  const out = { ...values };
+  const from = T_LANGS.find((l) => values[l].trim());
+  if (!from) return out;
+  for (const to of T_LANGS) {
+    if (!out[to].trim()) out[to] = await translateText(values[from], to, from);
+  }
+  return out;
+}
+
+
+
+===== src\lib\utils.ts
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+
+
