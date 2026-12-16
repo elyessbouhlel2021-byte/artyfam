@@ -26,6 +26,7 @@ export interface ProductListQuery {
   search: string;
   status: ProductStatus | "all";
   categoryId: string;
+  origin?: ProductOrigin | "all";
 }
 
 export interface ProductListResult {
@@ -46,6 +47,10 @@ export interface ProductFormValues {
   origin: ProductOrigin | "";
   status: ProductStatus;
   isFeatured: boolean;
+  sourceUrl: string;
+  shipDate: string;
+  deliveryDaysMin: string;
+  deliveryDaysMax: string;
   // Provisional legacy fields, replaced by per-market pricing in a later checkpoint.
   price: string;
   originalPrice: string;
@@ -55,6 +60,7 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   nameFr: "", nameIt: "", nameAr: "", nameEn: "",
   descriptionFr: "", descriptionIt: "", descriptionAr: "", descriptionEn: "",
   categoryId: "", origin: "", status: "draft", isFeatured: false,
+  sourceUrl: "", shipDate: "", deliveryDaysMin: "", deliveryDaysMax: "",
   price: "", originalPrice: "",
 };
 
@@ -93,10 +99,13 @@ interface RawProduct {
   origin: ProductOrigin;
   status: ProductStatus;
   is_featured: boolean;
+  ship_date: string | null;
+  delivery_days_min: number | null;
+  delivery_days_max: number | null;
 }
 
 const PRODUCT_COLUMNS =
-  "id, name_fr, name_it, name_ar, name_en, description_fr, description_it, description_ar, description_en, price, original_price, category_id, origin, status, is_featured";
+  "id, name_fr, name_it, name_ar, name_en, description_fr, description_it, description_ar, description_en, price, original_price, category_id, origin, status, is_featured, ship_date, delivery_days_min, delivery_days_max";
 
 function sanitizeSearch(raw: string): string {
   return raw.replace(/[,()*%_\\"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
@@ -123,6 +132,7 @@ export async function listProducts(q: ProductListQuery): Promise<ProductListResu
   if (s) query = query.or(`name_fr.ilike.%${s}%,name_it.ilike.%${s}%,name_ar.ilike.%${s}%,name_en.ilike.%${s}%`);
   if (q.status !== "all") query = query.eq("status", q.status);
   if (q.categoryId !== "all") query = query.eq("category_id", q.categoryId);
+  if (q.origin && q.origin !== "all") query = query.eq("origin", q.origin);
 
   const { data, error, count } = await query;
   if (error) {
@@ -176,6 +186,24 @@ function toPayload(v: ProductFormValues): Record<string, unknown> {
     throw new Error("Définissez un prix supérieur à 0 avant de publier.");
   }
 
+  const intOrNull = (raw: string, label: string): number | null => {
+    const s = raw.trim();
+    if (s === "") return null;
+    const n = Number(s);
+    if (!Number.isInteger(n) || n < 0 || n > 365) throw new Error(label + " : entier entre 0 et 365.");
+    return n;
+  };
+  const dMin = intOrNull(v.deliveryDaysMin, "Délai minimum");
+  const dMax = intOrNull(v.deliveryDaysMax, "Délai maximum");
+  if (dMin !== null && dMax !== null && dMax < dMin) {
+    throw new Error("Le délai maximum doit être supérieur ou égal au minimum.");
+  }
+  const shipDate = v.shipDate.trim();
+  if (shipDate !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(shipDate)) throw new Error("Date d'envoi invalide.");
+  const sourceUrl = v.sourceUrl.trim();
+  if (sourceUrl !== "" && !/^https?:\/\//i.test(sourceUrl)) {
+    throw new Error("Le lien SHEIN doit commencer par http:// ou https://.");
+  }
   const text = (s: string, max: number) => s.trim().slice(0, max) || null;
   return {
     name_fr: nameFr,
@@ -190,6 +218,9 @@ function toPayload(v: ProductFormValues): Record<string, unknown> {
     origin: v.origin,
     status: v.status,
     is_featured: v.isFeatured,
+    ship_date: shipDate || null,
+    delivery_days_min: dMin,
+    delivery_days_max: dMax,
     price,
     original_price: originalPrice,
     market: MARKET_CODE,
@@ -210,6 +241,10 @@ function fromRaw(r: RawProduct): ProductFormValues {
     origin: r.origin,
     status: r.status,
     isFeatured: r.is_featured,
+    sourceUrl: "",
+    shipDate: r.ship_date ?? "",
+    deliveryDaysMin: r.delivery_days_min === null ? "" : String(r.delivery_days_min),
+    deliveryDaysMax: r.delivery_days_max === null ? "" : String(r.delivery_days_max),
     price: String(Number(r.price)),
     originalPrice: r.original_price === null ? "" : String(Number(r.original_price)),
   };
@@ -219,13 +254,19 @@ export async function getProduct(id: string): Promise<ProductFormValues> {
   const { data, error } = await db.from("products").select(PRODUCT_COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new Error(describeDbError(error));
   if (!data) throw new Error("Produit introuvable.");
-  return fromRaw(data as RawProduct);
+  const values = fromRaw(data as RawProduct);
+  const src = await db.from("product_sources").select("source_url").eq("product_id", id).maybeSingle();
+  if (src.error) throw new Error(describeDbError(src.error));
+  values.sourceUrl = (src.data as { source_url: string | null } | null)?.source_url ?? "";
+  return values;
 }
 
 export async function createProduct(values: ProductFormValues): Promise<string> {
   const { data, error } = await db.from("products").insert(toPayload(values)).select("id").single();
   if (error) throw new Error(describeDbError(error));
-  return (data as { id: string }).id;
+  const newId = (data as { id: string }).id;
+  if (values.sourceUrl.trim()) await saveSource(newId, values.sourceUrl);
+  return newId;
 }
 
 export async function updateProduct(id: string, values: ProductFormValues): Promise<void> {
@@ -246,6 +287,7 @@ export async function updateProduct(id: string, values: ProductFormValues): Prom
   const { data, error } = await db.from("products").update(payload).eq("id", id).select("id");
   if (error) throw new Error(describeDbError(error));
   if (!data || data.length === 0) throw new Error("Mise à jour refusée ou produit introuvable.");
+  await saveSource(id, values.sourceUrl);
 }
 
 export async function setProductStatus(id: string, status: ProductStatus): Promise<void> {
@@ -272,4 +314,17 @@ export async function deleteProduct(id: string): Promise<void> {
     throw new Error(describeDbError(error));
   }
   if (!data || data.length === 0) throw new Error("Suppression refusée ou produit introuvable.");
+}
+// The SHEIN link is private: it lives in product_sources (admin-only table), never in products.
+async function saveSource(productId: string, url: string): Promise<void> {
+  const v = url.trim();
+  if (v) {
+    const { error } = await db
+      .from("product_sources")
+      .upsert({ product_id: productId, source_url: v, updated_at: new Date().toISOString() }, { onConflict: "product_id" });
+    if (error) throw new Error(describeDbError(error));
+  } else {
+    const { error } = await db.from("product_sources").update({ source_url: null }).eq("product_id", productId);
+    if (error) throw new Error(describeDbError(error));
+  }
 }

@@ -12,6 +12,7 @@ import {
 } from "@/integrations/supabase/products-admin";
 import { ProductImages } from "./ProductImages";
 import { fillTranslations } from "@/lib/translate";
+import { deliveryWindow, formatDeliveryWindow } from "@/lib/shop";
 import { PricesPanel } from "./PricesPanel";
 import { ProductOptions } from "./ProductOptions";
 import { StockPanel } from "./StockPanel";
@@ -141,6 +142,13 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
     }
   };
 
+  const estimateWindow = deliveryWindow(
+    values.shipDate || undefined,
+    values.deliveryDaysMin.trim() === "" ? undefined : Number(values.deliveryDaysMin),
+    values.deliveryDaysMax.trim() === "" ? undefined : Number(values.deliveryDaysMax),
+  );
+  const estimate = estimateWindow ? formatDeliveryWindow(estimateWindow, "fr") : "";
+
   return (
     <div className="min-h-screen bg-surface">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
@@ -241,6 +249,34 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                       L'origine n'affecte ni le prix ni la livraison : tous les produits sont vendus et livrés en Tunisie.
                     </p>
                   </div>
+                {values.origin === "italy" && (
+                  <fieldset className="space-y-3 rounded-lg border bg-card p-4">
+                    <legend className="px-1 text-sm font-semibold">Produit d'Italie (SHEIN)</legend>
+                    <div>
+                      <label htmlFor={uid + "-src"} className={labelCls}>Lien SHEIN</label>
+                      <input id={uid + "-src"} type="url" className={inputCls} placeholder="https://it.shein.com/…" maxLength={500}
+                        value={values.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} />
+                      <p className="mt-1.5 text-xs text-muted-foreground">Visible uniquement dans l'administration. Le prix SHEIN se saisit dans l'onglet Prix et marchés.</p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div>
+                        <label htmlFor={uid + "-ship"} className={labelCls}>Date d'envoi vers la Tunisie</label>
+                        <input id={uid + "-ship"} type="date" className={inputCls} value={values.shipDate} onChange={(e) => set("shipDate", e.target.value)} />
+                      </div>
+                      <div>
+                        <label htmlFor={uid + "-dmin"} className={labelCls}>Délai min (jours)</label>
+                        <input id={uid + "-dmin"} inputMode="numeric" className={inputCls} value={values.deliveryDaysMin} onChange={(e) => set("deliveryDaysMin", e.target.value)} />
+                      </div>
+                      <div>
+                        <label htmlFor={uid + "-dmax"} className={labelCls}>Délai max (jours)</label>
+                        <input id={uid + "-dmax"} inputMode="numeric" className={inputCls} value={values.deliveryDaysMax} onChange={(e) => set("deliveryDaysMax", e.target.value)} />
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Les jours comptent à partir de la date d'envoi (ou d'aujourd'hui si elle est passée). Livraison estimée affichée au client : <strong>{estimate || "—"}</strong>
+                    </p>
+                  </fieldset>
+                )}
                 </>
               )}
 
@@ -248,7 +284,7 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
 
               {tab === "prices" && (
                 <>
-                  {productId ? <PricesPanel productId={productId} /> : (<><Upcoming title="Prix en dinars tunisiens (TND)">
+                  {productId ? <PricesPanel productId={productId} isItaly={values.origin === "italy"} /> : (<><Upcoming title="Prix en dinars tunisiens (TND)">
                     Un seul prix en TND pour toute la boutique. Après l'enregistrement du produit, l'onglet Prix permet de définir la promotion (dates et libellés FR/IT/AR).
                   </Upcoming>
                   <fieldset className="space-y-3 rounded-lg border bg-card p-4">

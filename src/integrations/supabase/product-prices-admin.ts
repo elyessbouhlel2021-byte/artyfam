@@ -15,9 +15,10 @@ export interface PriceForm {
   labelIt: string;
   labelAr: string;
   labelEn: string;
+  sourceEur: string;
 }
 
-const EMPTY: PriceForm = {
+const EMPTY: Omit<PriceForm, "sourceEur"> = {
   active: false, price: "", originalPrice: "", promoStart: "", promoEnd: "", labelFr: "", labelIt: "", labelAr: "", labelEn: "",
 };
 
@@ -51,7 +52,7 @@ function toIso(local: string): string | null {
 
 const num = (raw: string) => Number(raw.trim().replace(",", "."));
 
-export async function getPrice(productId: string): Promise<PriceForm> {
+async function getPriceBase(productId: string): Promise<Omit<PriceForm, "sourceEur">> {
   const res = await db
     .from("product_market_prices")
     .select("price, original_price, promo_starts_at, promo_ends_at, promo_label_fr, promo_label_it, promo_label_ar, promo_label_en, is_active")
@@ -109,6 +110,10 @@ export async function savePrice(productId: string, form: PriceForm): Promise<voi
   const ends = toIso(form.promoEnd);
   if (starts && ends && ends <= starts) throw new Error("La fin de la promotion doit être après son début.");
 
+  const eurRaw = form.sourceEur.trim();
+  const eur = eurRaw === "" ? null : num(eurRaw);
+  if (eur !== null && (!Number.isFinite(eur) || eur < 0)) throw new Error("Le prix SHEIN doit être un nombre positif.");
+
   const row = {
     product_id: productId,
     market: MARKET_CODE,
@@ -128,6 +133,17 @@ export async function savePrice(productId: string, form: PriceForm): Promise<voi
   if (up.error) throw new Error(describeDbError(up.error));
   if (!up.data || up.data.length === 0) throw new Error("Enregistrement refusé : droits insuffisants.");
 
+  if (eur !== null) {
+    const s = await db
+      .from("product_sources")
+      .upsert({ product_id: productId, source_price_eur: eur, updated_at: now }, { onConflict: "product_id" })
+      .select("product_id");
+    if (s.error) throw new Error(describeDbError(s.error));
+  } else {
+    const s = await db.from("product_sources").update({ source_price_eur: null }).eq("product_id", productId);
+    if (s.error) throw new Error(describeDbError(s.error));
+  }
+
   // Keep the legacy columns (read by the product list and as the Supabase storefront's fallback) in step.
   if (form.active && price > 0) {
     const { data, error } = await db
@@ -138,4 +154,11 @@ export async function savePrice(productId: string, form: PriceForm): Promise<voi
     if (error) throw new Error(describeDbError(error));
     if (!data || data.length === 0) throw new Error("Mise à jour du produit refusée ou produit introuvable.");
   }
+}
+export async function getPrice(productId: string): Promise<PriceForm> {
+  const base = await getPriceBase(productId);
+  const s = await db.from("product_sources").select("source_price_eur").eq("product_id", productId).maybeSingle();
+  if (s.error) throw new Error(describeDbError(s.error));
+  const eur = (s.data as { source_price_eur: number | null } | null)?.source_price_eur;
+  return { ...base, sourceEur: eur === null || eur === undefined ? "" : String(Number(eur)) };
 }

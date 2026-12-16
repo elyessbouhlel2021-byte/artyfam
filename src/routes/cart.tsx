@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { formatPrice } from "@/lib/shop";
+import { deliveryWindow, formatDeliveryWindow, formatPrice } from "@/lib/shop";
+import type { Product } from "@/data/catalog";
 import { seo } from "@/lib/seo";
 import { ImagePlaceholder, PageHeader } from "@/components/store/bits";
 import { OrderSummary, useCartLines } from "@/components/store/OrderSummary";
@@ -71,6 +72,7 @@ function CartPage() {
                       <p className="text-muted-foreground">
                         {t.cart.unitPrice}: {f(l.price)}
                       </p>
+                      <DeliveryEta product={l.product} />
                     </div>
                     <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
                       <QtySelector value={l.qty} onChange={(n) => setQty(l.id, n)} />
@@ -110,5 +112,16 @@ function CartPage() {
         )}
       </div>
     </>
+  );
+}
+
+function DeliveryEta({ product }: { product: Product }) {
+  const { t, lang } = useStore();
+  const w = deliveryWindow(product.shipDate, product.deliveryDaysMin, product.deliveryDaysMax);
+  if (!w) return null;
+  return (
+    <p className="text-muted-foreground">
+      {t.product.estimatedDelivery}: {formatDeliveryWindow(w, lang)}
+    </p>
   );
 }

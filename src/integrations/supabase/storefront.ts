@@ -12,7 +12,7 @@ const sb = supabase as unknown as SupabaseClient;
 import { resolveImageUrl } from "@/lib/image-source";
 const BUCKET = "product-images";
 const PRODUCT_COLUMNS =
-  "id, name_fr, name_it, name_ar, name_en, description_fr, description_it, description_ar, description_en, price, original_price, category_id, status, created_at";
+  "id, name_fr, name_it, name_ar, name_en, description_fr, description_it, description_ar, description_en, price, original_price, category_id, status, created_at, ship_date, delivery_days_min, delivery_days_max";
 
 interface RawCategory {
   id: string;
@@ -41,6 +41,9 @@ interface RawProduct {
   status: string;
   created_at: string;
   origin?: string | null;
+  ship_date?: string | null;
+  delivery_days_min?: number | null;
+  delivery_days_max?: number | null;
 }
 
 interface RawImage { product_id: string; storage_path: string; sort_order: number; is_primary: boolean; option_value_id: string | null }
@@ -217,6 +220,9 @@ async function buildProducts(rows: RawProduct[]): Promise<Product[]> {
       soldInTunisia,
       origin: p.origin === "tunisia" || p.origin === "italy" ? p.origin : undefined,
       variantStock,
+      shipDate: p.origin === "italy" ? (p.ship_date ?? undefined) : undefined,
+      deliveryDaysMin: p.origin === "italy" ? (p.delivery_days_min ?? undefined) : undefined,
+      deliveryDaysMax: p.origin === "italy" ? (p.delivery_days_max ?? undefined) : undefined,
     };
   });
 }

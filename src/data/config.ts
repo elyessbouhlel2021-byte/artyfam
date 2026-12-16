@@ -35,6 +35,9 @@ export const STORE: StoreConfig = {
   ],
 };
 
+/** 1 EUR in TND for products bought on SHEIN (price in TND = price in EUR x this rate). */
+export const EUR_TO_TND = 4;
+
 /**
  * Official logos (files in public/brand). BASE_URL keeps them working under
  * the GitHub Pages base path (/artyfam).

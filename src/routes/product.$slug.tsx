@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { fetchProductById } from "@/integrations/supabase/storefront";
 import { useStore } from "@/lib/store";
 import { seo } from "@/lib/seo";
+import { deliveryWindow, formatDeliveryWindow } from "@/lib/shop";
 import { ImagePlaceholder } from "@/components/store/bits";
 import { PriceTag } from "@/components/store/ProductCard";
 import { cn } from "@/lib/utils";
@@ -68,6 +69,10 @@ function ProductPage() {
   const images = color?.images.length ? color.images : (product.images ?? []);
   const gallerySlots = images.length > 0 ? images.length : 4;
   const out = product.availability === "out";
+  const deliveryEstimate = (() => {
+    const w = deliveryWindow(product.shipDate, product.deliveryDaysMin, product.deliveryDaysMax);
+    return w ? formatDeliveryWindow(w, lang) : null;
+  })();
   const variantOk = (colorKey: string | null, sz: string | null) => {
     const list = product.variantStock;
     if (!list || list.length === 0) return true;
@@ -154,6 +159,12 @@ function ProductPage() {
                 ? t.common.lowStock
                 : t.common.inStock}
           </p>
+
+          {deliveryEstimate && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t.product.estimatedDelivery}: <span className="font-medium text-foreground">{deliveryEstimate}</span>
+            </p>
+          )}
 
           {product.colors.length > 0 && (
             <fieldset className="mt-8">

@@ -9,6 +9,7 @@ import {
   listProducts,
   setProductStatus,
   type CategoryOption,
+  type ProductOrigin,
   type ProductListResult,
   type ProductListRow,
   type ProductStatus,
@@ -44,6 +45,7 @@ function ProductsListPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ProductStatus | "all">("all");
   const [categoryId, setCategoryId] = useState("all");
+  const [origin, setOrigin] = useState<ProductOrigin | "all">("all");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ProductListResult>({ rows: [], total: 0 });
   const [categories, setCategories] = useState<CategoryOption[]>([]);
@@ -68,12 +70,12 @@ function ProductsListPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    listProducts({ page, search, status, categoryId })
+    listProducts({ page, search, status, categoryId, origin })
       .then((res) => { if (!cancelled) { setData(res); setError(null); } })
       .catch((e) => { if (!cancelled) setError(errMsg(e)); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [page, search, status, categoryId, reloadKey]);
+  }, [page, search, status, categoryId, origin, reloadKey]);
 
   useEffect(() => {
     if (!loading && data.rows.length === 0 && page > 1 && data.total > 0) setPage(lastPage);
@@ -135,6 +137,12 @@ function ProductsListPage() {
             onChange={(e) => { setCategoryId(e.target.value); setPage(1); }} className={fieldCls}>
             <option value="all">Toutes les catégories</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name_fr}{c.is_active ? "" : " (masquée)"}</option>)}
+          </select>
+          <select aria-label="Filtrer par origine" value={origin}
+            onChange={(e) => { setOrigin(e.target.value as ProductOrigin | "all"); setPage(1); }} className={fieldCls}>
+            <option value="all">Toutes les origines</option>
+            <option value="tunisia">Tunisie</option>
+            <option value="italy">Italie</option>
           </select>
         </div>
 

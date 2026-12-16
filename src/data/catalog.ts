@@ -39,6 +39,9 @@ export interface Product {
   images?: string[] | undefined;
   soldInTunisia?: boolean | undefined;
   origin?: Origin | undefined;
+  shipDate?: string | undefined;
+  deliveryDaysMin?: number | undefined;
+  deliveryDaysMax?: number | undefined;
   variantStock?: { colorKey: string | null; size: string | null; inStock: boolean }[] | undefined;
 }
 

@@ -23,7 +23,7 @@ const fr = {
   },
   product: {
     color: "Couleur", size: "Taille / pointure", quantity: "Quantité", description: "Description", related: "Vous aimerez aussi",
-    selectSize: "Veuillez choisir une taille", notFound: "Produit introuvable", decrease: "Diminuer", increase: "Augmenter",
+    selectSize: "Veuillez choisir une taille", estimatedDelivery: "Livraison estimée", notFound: "Produit introuvable", decrease: "Diminuer", increase: "Augmenter",
   },
   cart: {
     title: "Votre panier", empty: "Votre panier est vide", emptyText: "Parcourez la boutique pour trouver votre bonheur.",
@@ -97,7 +97,7 @@ const it: Dict = {
   },
   product: {
     color: "Colore", size: "Taglia / numero", quantity: "Quantità", description: "Descrizione", related: "Potrebbe piacerti",
-    selectSize: "Seleziona una taglia", notFound: "Prodotto non trovato", decrease: "Diminuisci", increase: "Aumenta",
+    selectSize: "Seleziona una taglia", estimatedDelivery: "Consegna stimata", notFound: "Prodotto non trovato", decrease: "Diminuisci", increase: "Aumenta",
   },
   cart: {
     title: "Il tuo carrello", empty: "Il carrello è vuoto", emptyText: "Esplora il negozio per trovare ciò che ami.",
@@ -169,7 +169,7 @@ const ar: Dict = {
   },
   product: {
     color: "اللون", size: "المقاس", quantity: "الكمية", description: "الوصف", related: "قد يعجبك أيضاً",
-    selectSize: "يرجى اختيار المقاس", notFound: "المنتج غير موجود", decrease: "إنقاص", increase: "زيادة",
+    selectSize: "يرجى اختيار المقاس", estimatedDelivery: "التوصيل المتوقع", notFound: "المنتج غير موجود", decrease: "إنقاص", increase: "زيادة",
   },
   cart: {
     title: "سلة التسوق", empty: "سلتك فارغة", emptyText: "تصفح المتجر لتجد ما يعجبك.",
@@ -241,7 +241,7 @@ const en: Dict = {
   },
   product: {
     color: "Colour", size: "Size / shoe size", quantity: "Quantity", description: "Description", related: "You may also like",
-    selectSize: "Please choose a size", notFound: "Product not found", decrease: "Decrease", increase: "Increase",
+    selectSize: "Please choose a size", estimatedDelivery: "Estimated delivery", notFound: "Product not found", decrease: "Decrease", increase: "Increase",
   },
   cart: {
     title: "Your cart", empty: "Your cart is empty", emptyText: "Browse the shop to find something you love.",

@@ -84,3 +84,37 @@ export function cartTotals(subtotal: number) {
   const delivery = subtotal === 0 || free ? 0 : STORE.deliveryFee;
   return { subtotal, delivery, total: subtotal + delivery, free, threshold };
 }
+
+/** Estimated delivery window: starts from the shipping date (or today if it has passed). */
+export function deliveryWindow(
+  shipDate: string | undefined,
+  min: number | undefined,
+  max: number | undefined,
+  now: Date = new Date(),
+): { from: Date; to: Date } | null {
+  if (min === undefined && max === undefined) return null;
+  const lo = min ?? max ?? 0;
+  const hi = max ?? min ?? 0;
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  let start = today;
+  if (shipDate) {
+    const d = new Date(shipDate + "T00:00:00");
+    if (!Number.isNaN(d.getTime()) && d > today) start = d;
+  }
+  const add = (n: number) => {
+    const d = new Date(start);
+    d.setDate(d.getDate() + n);
+    return d;
+  };
+  return { from: add(Math.min(lo, hi)), to: add(Math.max(lo, hi)) };
+}
+
+export function formatDeliveryWindow(w: { from: Date; to: Date }, lang: Lang) {
+  const f = new Intl.DateTimeFormat(LOCALES[lang] + "-" + STORE.marketCode, {
+    day: "numeric",
+    month: "short",
+    numberingSystem: "latn",
+  });
+  return f.format(w.from) + " – " + f.format(w.to);
+}
