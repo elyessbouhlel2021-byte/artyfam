@@ -41,6 +41,8 @@ export interface Order {
   notes: string;
   lines: OrderLine[];
   ids: string[];
+  subtotal: number;
+  deliveryFee: number;
   total: number;
   whatsappValidated: boolean;
   returnReceived: boolean | null;
@@ -66,6 +68,7 @@ interface RawOrder {
   created_at: string | null;
   reference: string | null;
   unit_price: number | string | null;
+  delivery_fee: number | string | null;
   whatsapp_validated_at: string | null;
   return_received: boolean | null;
   return_defective: boolean | null;
@@ -74,7 +77,7 @@ interface RawOrder {
 }
 
 const COLS =
-  "id, product_id, color, size, qty, total_price, status, customer_name, customer_phone, customer_address, notes, governorate, delegation, created_at, reference, unit_price, whatsapp_validated_at, return_received, return_defective, return_restocked, return_note";
+  "id, product_id, color, size, qty, total_price, status, customer_name, customer_phone, customer_address, notes, governorate, delegation, created_at, reference, unit_price, delivery_fee, whatsapp_validated_at, return_received, return_defective, return_restocked, return_note";
 
 export async function listOrders(): Promise<Order[]> {
   const { data, error } = await db.from("orders").select(COLS).order("created_at", { ascending: false }).limit(500);
@@ -95,6 +98,7 @@ export async function listOrders(): Promise<Order[]> {
     const key = r.reference ?? r.id;
     const qty = Number(r.qty);
     const total = Number(r.total_price);
+    const fee = Number(r.delivery_fee ?? 0);
     const line: OrderLine = {
       id: r.id,
       productName: names.get(r.product_id) ?? "Produit supprimé",
@@ -114,7 +118,9 @@ export async function listOrders(): Promise<Order[]> {
     if (ex) {
       ex.lines.push(line);
       ex.ids.push(r.id);
-      ex.total += total;
+      ex.subtotal += total;
+      ex.deliveryFee += fee;
+      ex.total += total + fee;
     } else {
       map.set(key, {
         key,
@@ -129,7 +135,9 @@ export async function listOrders(): Promise<Order[]> {
         notes: r.notes ?? "",
         lines: [line],
         ids: [r.id],
-        total,
+        subtotal: total,
+        deliveryFee: fee,
+        total: total + fee,
         whatsappValidated: false,
         returnReceived: r.return_received,
         returnDefective: r.return_defective,

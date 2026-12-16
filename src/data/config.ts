@@ -13,8 +13,8 @@ export interface StoreConfig {
 export const STORE: StoreConfig = {
   marketCode: "TN",
   currency: "TND",
-  deliveryFee: 8,
-  freeDeliveryThreshold: 250,
+  deliveryFee: 7,
+  freeDeliveryThreshold: 150,
   regions: [
     "Tunis",
     "Ariana",

@@ -230,9 +230,11 @@ function OrdersPage() {
                                 </li>
                               ))}
                             </ul>
-                            <p className="mt-2 flex justify-between border-t pt-3 text-sm font-semibold">
-                              <span>Total articles</span><span>{money(o.total)}</span>
-                            </p>
+                            <div className="mt-2 space-y-1 border-t pt-3 text-sm">
+                              <p className="flex justify-between"><span>Total articles</span><span>{money(o.subtotal)}</span></p>
+                              <p className="flex justify-between"><span>Livraison</span><span>{o.deliveryFee > 0 ? money(o.deliveryFee) : "Offerte"}</span></p>
+                              <p className="flex justify-between font-semibold"><span>Total</span><span>{money(o.total)}</span></p>
+                            </div>
 
                             <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4" onClick={(e) => e.stopPropagation()}>
                               <a href={wa} target="_blank" rel="noreferrer" className={btn}>Écrire sur WhatsApp</a>
