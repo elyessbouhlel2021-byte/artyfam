@@ -257,7 +257,7 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                       <label htmlFor={uid + "-src"} className={labelCls}>Lien SHEIN</label>
                       <input id={uid + "-src"} type="url" className={inputCls} placeholder="https://it.shein.com/…" maxLength={500}
                         value={values.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} />
-                      <p className="mt-1.5 text-xs text-muted-foreground">Visible uniquement dans l'administration. Le prix SHEIN se saisit dans l'onglet Prix et marchés.</p>
+                      <p className="mt-1.5 text-xs text-muted-foreground">Visible uniquement dans l'administration.</p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>
@@ -292,7 +292,7 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
 
               {tab === "prices" && (
                 <>
-                  {productId ? <PricesPanel productId={productId} isItaly={values.origin === "italy"} /> : (<><Upcoming title="Prix en dinars tunisiens (TND)">
+                  {productId ? <PricesPanel productId={productId} /> : (<><Upcoming title="Prix en dinars tunisiens (TND)">
                     Un seul prix en TND pour toute la boutique. Après l'enregistrement du produit, l'onglet Prix permet de définir la promotion (dates et libellés FR/IT/AR).
                   </Upcoming>
                   <fieldset className="space-y-3 rounded-lg border bg-card p-4">

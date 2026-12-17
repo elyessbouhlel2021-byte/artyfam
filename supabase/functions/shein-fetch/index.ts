@@ -1,4 +1,6 @@
 // Fetches a SHEIN product page and extracts delivery dates, colors, sizes and stock.
+// Pages can also be pasted by the admin (copied from their own browser), which avoids SHEIN's bot blocking.
+// Supports both the old format (productIntroData) and the new one (window.gbRawData).
 // Only a signed-in admin can call it (public.is_admin()).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -17,10 +19,20 @@ function json(body: unknown, status = 200) {
   });
 }
 
+/** Drops the query string and hash (tracking params can trigger redirects). */
+function cleanUrl(raw: string): string {
+  const u = new URL(raw);
+  u.search = "";
+  u.hash = "";
+  return u.toString();
+}
+
 async function getHtml(url: string): Promise<{ html: string; finalUrl: string }> {
   const key = Deno.env.get("SCRAPER_API_KEY");
+  // Tunable without redeploying: supabase secrets set SCRAPER_PARAMS="render=true&ultra_premium=true&country_code=it"
+  const params = Deno.env.get("SCRAPER_PARAMS") ?? "render=true&premium=true&country_code=it";
   const target = key
-    ? `https://api.scraperapi.com/?api_key=${key}&render=true&country_code=fr&url=${encodeURIComponent(url)}`
+    ? `https://api.scraperapi.com/?api_key=${key}&${params}&url=${encodeURIComponent(url)}`
     : url;
   const res = await fetch(target, {
     redirect: "follow",
@@ -41,7 +53,10 @@ async function getHtml(url: string): Promise<{ html: string; finalUrl: string }>
           Cookie: "currency=EUR; SiteUID=; language=fr",
         },
   });
-  if (!res.ok) throw new Error(`SHEIN HTTP ${res.status}`);
+  if (!res.ok) {
+    const body = (await res.text()).slice(0, 200);
+    throw new Error(`SHEIN HTTP ${res.status} ${key ? "(ScraperAPI)" : "(sans clé)"} ${body}`);
+  }
   const html = await res.text();
   return { html, finalUrl: key ? url : res.url };
 }
@@ -69,10 +84,26 @@ function matchBrace(s: string, start: number): string | null {
 // deno-lint-ignore no-explicit-any
 type Json = any;
 
+/** Returns the product data object: old `productIntroData` or new `window.gbRawData`. */
 function extractIntro(html: string): Json | null {
+  // Old format
   for (const m of ["productIntroData:", '"productIntroData":', "productIntroData ="]) {
     const i = html.indexOf(m);
     if (i < 0) continue;
+    const b = html.indexOf("{", i + m.length);
+    if (b < 0) continue;
+    const raw = matchBrace(html, b);
+    if (!raw) continue;
+    try {
+      return JSON.parse(raw);
+    } catch { /* try next marker */ }
+  }
+  // New format
+  for (const m of ["window.gbRawData = ", "window.gbRawData=", "gbRawData = "]) {
+    const i = html.indexOf(m);
+    if (i < 0) continue;
+    const rest = html.slice(i + m.length, i + m.length + 20);
+    if (!rest.trimStart().startsWith("{")) continue;
     const b = html.indexOf("{", i + m.length);
     if (b < 0) continue;
     const raw = matchBrace(html, b);
@@ -120,12 +151,10 @@ function parseSkus(intro: Json | null): Sku[] {
       /size|taille|pointure|taglia|talla/i.test(String(a.attr_name_en ?? a.attr_name ?? "")),
     );
     const size = sizeAttr ? String(sizeAttr.attr_value_name ?? sizeAttr.attr_value_name_en ?? "").trim() : null;
-    const stock =
-      typeof n.stock === "number"
-        ? n.stock
-        : Array.isArray(n.mall_stock)
-          ? n.mall_stock.reduce((s: number, m: Json) => s + (Number(m.stock) || 0), 0)
-          : 0;
+    const mall = Array.isArray(n.mall_stock) && n.mall_stock.length > 0
+      ? n.mall_stock.reduce((s: number, m: Json) => s + (Number(m.stock) || 0), 0)
+      : null;
+    const stock = typeof n.stock === "number" ? n.stock : mall ?? (Number(n.stock) || 0);
     const k = size ?? "__single__";
     const prev = bySize.get(k);
     if (!prev || stock > prev.stock) bySize.set(k, { size, stock });
@@ -176,8 +205,17 @@ function parseDelivery(text: string, now = new Date()): { from: string; to: stri
 const colorName = (it: Json, i: number): string =>
   String(
     it?.mainSaleAttribute?.attr_value_name ?? it?.goods_color_name ?? it?.color_name ??
-      it?.attr_value_name ?? `Couleur ${i + 1}`,
+      it?.attr_value_name ?? it?.attr_value ?? `Couleur ${i + 1}`,
   ).trim();
+
+/** Color variants: old `relation_color` or new `saleAttr.mainSaleAttribute.info`. */
+function getColorList(intro: Json | null): Json[] {
+  if (!intro) return [];
+  const rel = findKey(intro, "relation_color");
+  if (Array.isArray(rel) && rel.length > 0) return rel;
+  const info = findKey(intro, "mainSaleAttribute")?.info;
+  return Array.isArray(info) ? info : [];
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -203,27 +241,60 @@ Deno.serve(async (req) => {
   if (adminErr || isAdmin !== true) return json({ error: "forbidden" }, 403);
 
   let url: string;
+  let pages: { url: string; html: string }[] = [];
   try {
-    url = String((await req.json()).url ?? "").trim();
-    const u = new URL(url);
+    const body = await req.json();
+    const raw = String(body.url ?? "").trim();
+    const u = new URL(raw);
     if (!/^https?:$/.test(u.protocol) || !HOST_OK.test(u.hostname)) throw new Error("host");
+    url = cleanUrl(raw);
+    if (Array.isArray(body.pages)) {
+      pages = body.pages
+        .slice(0, 13)
+        .map((p: Json) => ({ url: String(p?.url ?? ""), html: String(p?.html ?? "") }))
+        .filter((p: { url: string; html: string }) => p.html.length > 0 && p.html.length < 4_000_000);
+    }
   } catch {
     return json({ error: "Lien SHEIN invalide." }, 400);
   }
 
+  // Pages pasted by the admin, indexed by SHEIN product id.
+  const provided = new Map<string, string>();
+  for (const p of pages) {
+    const id = /-p-(\d+)/.exec(p.url)?.[1];
+    if (id) provided.set(id, p.html);
+  }
+
   const warnings: string[] = [];
   try {
-    const { html, finalUrl } = await getHtml(url);
+    const mainId = /-p-(\d+)/.exec(url)?.[1] ?? "";
+    const mainPage = provided.get(mainId) ?? pages[0]?.html;
+    const { html, finalUrl } = mainPage ? { html: mainPage, finalUrl: url } : await getHtml(url);
     const host = new URL(finalUrl).origin;
     if (!HOST_OK.test(new URL(finalUrl).hostname)) return json({ error: "Redirection refusée." }, 400);
 
     const intro = extractIntro(html);
-    if (!intro) warnings.push("Données produit introuvables dans la page (SHEIN a peut-être bloqué la requête).");
-
+    const titleSnippet = /<title>([^<]*)<\/title>/i.exec(html)?.[1] ?? null;
     const blockedHint =
       /captcha|verify you are human|unusual traffic|access denied|robot check|enable javascript/i.exec(html)?.[0] ??
       null;
-    const titleSnippet = /<title>([^<]*)<\/title>/i.exec(html)?.[1] ?? null;
+    const pageKind = intro
+      ? "product"
+      : /Shop Online Fashion|Mode en ligne|Moda online|Women's & Men's|Women's &amp; Men's/i.test(titleSnippet ?? "")
+        ? "home"
+        : !titleSnippet
+          ? "captcha-or-empty"
+          : "other";
+
+    if (!intro) {
+      warnings.push(
+        pageKind === "home"
+          ? "SHEIN a renvoyé la page d'accueil (redirection) au lieu du produit."
+          : pageKind === "captcha-or-empty"
+            ? "SHEIN a renvoyé une page de vérification (captcha) au lieu du produit."
+            : "Données produit introuvables dans la page.",
+      );
+    }
 
     const currentId = String(
       findKey(intro, "goods_id") ?? /-p-(\d+)/.exec(finalUrl)?.[1] ?? "",
@@ -232,21 +303,27 @@ Deno.serve(async (req) => {
     const delivery = parseDelivery(strip(html));
     if (!delivery) warnings.push("Date de livraison non trouvée dans la page.");
 
-    const rel: Json[] = Array.isArray(findKey(intro, "relation_color")) ? findKey(intro, "relation_color") : [];
+    const rel = getColorList(intro);
     const colors: { name: string; skus: Sku[] }[] = [];
 
     if (rel.length === 0) {
       colors.push({ name: colorName(findKey(intro, "mainSaleAttribute") ?? {}, 0), skus: mainSkus });
     } else {
       const list = rel.slice(0, 12);
+      const missing: string[] = [];
       const results = await Promise.all(
-        list.map(async (it, i) => {
+        list.map(async (it, i): Promise<{ name: string; skus: Sku[] } | null> => {
           const id = String(it.goods_id ?? "");
           const name = colorName(it, i);
           if (id === currentId) return { name, skus: mainSkus };
+          const provHtml = provided.get(id);
+          if (!provHtml && pages.length > 0) {
+            missing.push(name);
+            return null;
+          }
           try {
             const slug = String(it.goods_url_name ?? "p").replace(/[^\w\-%.]/g, "-");
-            const page = await getHtml(`${host}/${slug}-p-${id}.html`);
+            const page = provHtml ? { html: provHtml } : await getHtml(`${host}/${slug}-p-${id}.html`);
             return { name, skus: parseSkus(extractIntro(page.html)) };
           } catch (e) {
             warnings.push(`Couleur « ${name} » : ${(e as Error).message}`);
@@ -254,7 +331,10 @@ Deno.serve(async (req) => {
           }
         }),
       );
-      colors.push(...results);
+      for (const r of results) if (r) colors.push(r);
+      if (missing.length > 0) {
+        warnings.push(`Autres couleurs non importées (collez aussi leur page SHEIN) : ${missing.join(", ")}.`);
+      }
     }
 
     return json({
@@ -263,12 +343,19 @@ Deno.serve(async (req) => {
       warnings,
       debug: {
         gotIntro: !!intro,
+        format: html.includes("productIntroData") ? "productIntroData" : intro ? "gbRawData" : null,
+        pageKind,
         currentId,
         relationColors: rel.length,
         mainSkus: mainSkus.length,
         htmlLength: html.length,
         blockedHint,
         titleSnippet,
+        viaPaste: !!mainPage,
+        scraperKey: !!Deno.env.get("SCRAPER_API_KEY"),
+        scraperParams: Deno.env.get("SCRAPER_PARAMS") ?? "(défaut)",
+        head: strip(html).slice(0, 300),
+        finalUrl,
       },
     });
   } catch (e) {

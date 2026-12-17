@@ -26,10 +26,10 @@ type Row = Record<string, unknown>;
 /* ---------- fixtures ---------- */
 
 const val = (id: string, group_id: string, value_fr: string, sort_order = 0, hex = ""): OptionValue => ({
-  id, group_id, value_fr, value_it: "", value_ar: "", hex, sort_order,
+  id, group_id, value_fr, value_it: "", value_ar: "", value_en: "", hex, sort_order,
 });
 const group = (id: string, kind: "text" | "color", values: OptionValue[]): OptionGroup => ({
-  id, product_id: "p1", name_fr: id, name_it: "", name_ar: "", kind, sort_order: 0, values,
+  id, product_id: "p1", name_fr: id, name_it: "", name_ar: "", name_en: "", kind, sort_order: 0, values,
 });
 const variant = (valueIds: string[], option_key = [...valueIds].sort().join("|")): Variant => ({
   id: "v-" + option_key, sku: "", is_active: true, option_key, valueIds, quantity: 0,

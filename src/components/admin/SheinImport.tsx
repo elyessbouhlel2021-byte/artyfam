@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { loadOptions, saveStock } from "@/integrations/supabase/product-options-admin";
-import { daysFromToday, fetchShein, planStock, type SheinResult, type StockPlan } from "@/lib/shein-import";
+import { daysFromToday, importSheinData, parseClipboard, type SheinResult, type StockPlan } from "@/lib/shein-import";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
 
 export function SheinImport({
-  productId, url, onDelivery,
+  productId, onDelivery,
 }: {
   productId?: string | undefined;
-  url: string;
+  url?: string;
   onDelivery: (min: number, max: number) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -16,11 +15,12 @@ export function SheinImport({
   const [lines, setLines] = useState<string[]>([]);
   const [plan, setPlan] = useState<StockPlan | null>(null);
   const [raw, setRaw] = useState<SheinResult | null>(null);
+  const [manual, setManual] = useState("");
 
-  const run = async () => {
+  const run = async (text: string) => {
     setBusy(true); setError(null); setLines([]); setPlan(null); setRaw(null);
     try {
-      const res = await fetchShein(url.trim());
+      const res = parseClipboard(text);
       setRaw(res);
       const out: string[] = [];
 
@@ -34,19 +34,14 @@ export function SheinImport({
       }
 
       if (!productId) {
-        out.push("Enregistrez d'abord le produit pour importer le stock.");
+        out.push("Enregistrez d'abord le produit (bouton « Créer le produit »), puis recollez pour importer couleurs, tailles et stock.");
       } else {
-        const data = await loadOptions(productId);
-        if (data.variants.length === 0) {
-          out.push("Aucune variante : créez les options puis « Générer les variantes », puis relancez.");
-        } else {
-          const p = planStock(data, res);
-          if (p.entries.length > 0) await saveStock(p.entries);
-          setPlan(p);
-          out.push(`Stock mis à jour pour ${p.entries.length} variante(s). Produit : ${p.inStock ? "EN STOCK" : "HORS STOCK"}.`);
-        }
+        const r = await importSheinData(productId, res);
+        out.push(...r.lines);
+        setPlan(r.plan);
       }
-      setLines([...out, ...res.warnings]);
+      setLines([...out, ...(res.warnings ?? [])]);
+      setManual("");
     } catch (e) {
       setError(errMsg(e));
     } finally {
@@ -54,12 +49,37 @@ export function SheinImport({
     }
   };
 
+  const paste = async () => {
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      setError("Accès au presse-papiers refusé : autorisez-le dans le navigateur, ou collez dans la zone ci-dessous.");
+      return;
+    }
+    await run(text);
+  };
+
   return (
-    <div className="space-y-2">
-      <button type="button" onClick={() => void run()} disabled={busy || !url.trim()}
+    <div className="space-y-3">
+      <button type="button" onClick={() => void paste()} disabled={busy}
         className="inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:opacity-50">
-        {busy ? "Récupération…" : "Récupérer depuis SHEIN"}
+        {busy ? "Import…" : "Coller depuis SHEIN"}
       </button>
+      <p className="text-xs text-muted-foreground">
+        1) Ouvrez la page SHEIN du produit, cliquez sur le favori « Copier SHEIN ». 2) Revenez ici et cliquez sur ce bouton.
+      </p>
+
+      <details className="text-xs">
+        <summary className="cursor-pointer text-muted-foreground">Collage manuel (si le bouton est refusé)</summary>
+        <textarea value={manual} onChange={(e) => setManual(e.target.value)} rows={3}
+          className="mt-2 w-full rounded-md border border-input bg-card px-3 py-2 font-mono text-xs" />
+        <button type="button" onClick={() => void run(manual)} disabled={busy || !manual.trim()}
+          className="mt-2 inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs hover:bg-accent disabled:opacity-50">
+          Importer
+        </button>
+      </details>
+
       {error && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">{error}</div>}
       {lines.length > 0 && (
         <ul className="space-y-1 rounded-md border bg-card p-3 text-xs">

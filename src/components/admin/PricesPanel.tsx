@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { fillTranslations } from "@/lib/translate";
-import { EUR_TO_TND } from "@/data/config";
 import { getPrice, savePrice, type PriceForm } from "@/integrations/supabase/product-prices-admin";
 
 const inputCls = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm";
 const labelCls = "mb-1.5 block text-sm font-medium";
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
 
-export function PricesPanel({ productId, isItaly }: { productId: string; isItaly?: boolean }) {
+export function PricesPanel({ productId }: { productId: string }) {
   const [form, setForm] = useState<PriceForm | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +40,7 @@ export function PricesPanel({ productId, isItaly }: { productId: string; isItaly
       setTranslating(false);
     }
   };
-  
+
   const save = async () => {
     if (!form) return;
     setSaving(true);
@@ -84,24 +83,6 @@ export function PricesPanel({ productId, isItaly }: { productId: string; isItaly
           Actif
         </label>
 
-        {isItaly && (
-          <div>
-            <label htmlFor="price-eur" className={labelCls}>Prix SHEIN (EUR)</label>
-            <input id="price-eur" inputMode="decimal" className={inputCls} value={form.sourceEur}
-              onChange={(e) => {
-                const v = e.target.value;
-                set("sourceEur", v);
-                const n = Number(v.trim().replace(",", "."));
-                if (Number.isFinite(n) && n > 0) {
-                  set("price", String(Math.round(n * EUR_TO_TND * 100) / 100));
-                  set("active", true);
-                }
-              }} />
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              Le prix en TND se calcule tout seul : 1 € = {EUR_TO_TND} TND. Vous pouvez le modifier ensuite. Ce prix SHEIN reste privé.
-            </p>
-          </div>
-        )}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="price-price" className={labelCls}>Prix (TND)</label>

@@ -38,3 +38,5 @@ cleanup-backup-*/
 config-backup-*/
 audit-grep.txt
 *.bak
+
+_backup/

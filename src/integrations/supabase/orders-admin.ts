@@ -152,7 +152,7 @@ export async function listOrders(): Promise<Order[]> {
     // Une commande peut avoir des lignes à des statuts différents
     // (ex: un seul article retourné). On le signale avec "mixed".
     const distinctStatuses = new Set(o.lines.map((l) => l.status));
-    o.status = distinctStatuses.size === 1 ? o.lines[0].status : "mixed";
+    o.status = distinctStatuses.size === 1 ? o.lines[0]!.status : "mixed";
   }
   return out;
 }
