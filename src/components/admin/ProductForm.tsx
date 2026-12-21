@@ -280,7 +280,7 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                       productId={productId}
                       url={values.sourceUrl}
                       onDelivery={(min, max) =>
-                        setValues((v) => ({ ...v, deliveryDaysMin: String(min), deliveryDaysMax: String(max) }))
+                        setValues((v) => (v.shipDate ? v : { ...v, deliveryDaysMin: String(min), deliveryDaysMax: String(max) }))
                       }
                     />
                   </fieldset>

@@ -85,7 +85,7 @@ export function cartTotals(subtotal: number) {
   return { subtotal, delivery, total: subtotal + delivery, free, threshold };
 }
 
-/** Estimated delivery window: starts from the shipping date (or today if it has passed). */
+/** Estimated delivery window: fixed from the shipping date when set, otherwise from today. */
 export function deliveryWindow(
   shipDate: string | undefined,
   min: number | undefined,
@@ -100,7 +100,7 @@ export function deliveryWindow(
   let start = today;
   if (shipDate) {
     const d = new Date(shipDate + "T00:00:00");
-    if (!Number.isNaN(d.getTime()) && d > today) start = d;
+    if (!Number.isNaN(d.getTime())) start = d;
   }
   const add = (n: number) => {
     const d = new Date(start);

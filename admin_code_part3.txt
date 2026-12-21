@@ -1,0 +1,1667 @@
+﻿  uploadCategoryImage,
+  type CategoryInput,
+} from "@/integrations/supabase/categories-admin";
+
+export const Route = createFileRoute("/admin/categories")({
+  head: () => ({ meta: [{ title: "Catégories | FAMELIO SHOP Admin" }, { name: "robots", content: "noindex" }] }),
+  component: AdminCategoriesPage,
+});
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
+const inputCls = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm";
+const labelCls = "mb-1.5 block text-sm font-medium";
+const iconBtn =
+  "inline-flex h-8 w-8 items-center justify-center rounded-md border text-muted-foreground transition hover:bg-accent disabled:pointer-events-none disabled:opacity-40";
+const actionBtn =
+  "inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50";
+
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const titleId = useId();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border bg-card p-6 shadow-soft">
+        <h2 id={titleId} className="text-2xl">{title}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Thumb({ c }: { c: CategoryRow }) {
+  const url = c.image_path ? publicImageUrl(c.image_path) : null;
+  return (
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-placeholder text-2xl">
+      {url ? (
+        <img src={url} alt="" className="h-full w-full object-cover" />
+      ) : c.emoji ? (
+        <span aria-hidden>{c.emoji}</span>
+      ) : (
+        <ImageIcon className="h-5 w-5 text-muted-foreground" aria-hidden />
+      )}
+    </div>
+  );
+}
+
+function CategoryEditor({ initial, onClose }: { initial: CategoryRow | null; onClose: () => void }) {
+  const uid = useId();
+  const [savedId, setSavedId] = useState<string | null>(initial?.id ?? null);
+  const [nameFr, setNameFr] = useState(initial?.name_fr ?? "");
+  const [nameIt, setNameIt] = useState(initial?.name_it ?? "");
+  const [nameAr, setNameAr] = useState(initial?.name_ar ?? "");
+  const [emoji, setEmoji] = useState(initial?.emoji ?? "");
+  const [isActive, setIsActive] = useState(initial?.is_active ?? true);
+  const [showOnHome, setShowOnHome] = useState(initial?.show_on_home ?? true);
+  const [imagePath, setImagePath] = useState<string | null>(initial?.image_path ?? null);
+  const [file, setFile] = useState<File | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const shownImage = removeImage ? null : (preview ?? (imagePath ? publicImageUrl(imagePath) : null));
+
+  const onPickFile = (f: File | null) => {
+    setFormError(null);
+    if (f && f.size > MAX_IMAGE_BYTES) {
+      setFormError("Image trop lourde (5 Mo maximum).");
+      return;
+    }
+    setFile(f);
+    if (f) setRemoveImage(false);
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setFormError(null);
+    try {
+      const values: CategoryInput = { nameFr, nameIt, nameAr, emoji, isActive, showOnHome };
+      let id = savedId;
+      if (id) {
+        await updateCategory(id, values);
+      } else {
+        const created = await createCategory(values);
+        id = created.id;
+        setSavedId(id);
+      }
+      if (file) {
+        const path = await uploadCategoryImage(id, file);
+        await updateCategory(id, { imagePath: path });
+        const old = imagePath;
+        setImagePath(path);
+        setFile(null);
+        if (old) await removeStorageObject(old);
+      } else if (removeImage && imagePath) {
+        await updateCategory(id, { imagePath: null });
+        await removeStorageObject(imagePath);
+        setImagePath(null);
+      }
+      onClose();
+    } catch (err) {
+      setFormError(errMsg(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title={initial ? "Modifier la catégorie" : "Nouvelle catégorie"} onClose={onClose}>
+      <form onSubmit={submit} className="mt-5 space-y-4">
+        {formError && (
+          <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{formError}</div>
+        )}
+        <div>
+          <label htmlFor={`${uid}-fr`} className={labelCls}>Nom en français *</label>
+          <input id={`${uid}-fr`} className={inputCls} value={nameFr} onChange={(e) => setNameFr(e.target.value)} maxLength={80} required />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-it`} className={labelCls}>Nom en italien</label>
+          <input id={`${uid}-it`} className={inputCls} value={nameIt} onChange={(e) => setNameIt(e.target.value)} maxLength={80} />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-ar`} className={labelCls}>Nom en arabe</label>
+          <input id={`${uid}-ar`} className={inputCls} dir="rtl" value={nameAr} onChange={(e) => setNameAr(e.target.value)} maxLength={80} />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-emoji`} className={labelCls}>Emoji (si aucune image)</label>
+          <input id={`${uid}-emoji`} className={inputCls + " w-28"} value={emoji} onChange={(e) => setEmoji(e.target.value)} />
+        </div>
+        <div>
+          <p className={labelCls}>Image (JPEG, PNG ou WebP, 5 Mo max.)</p>
+          <div className="flex items-center gap-4">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-placeholder">
+              {shownImage ? <img src={shownImage} alt="" className="h-full w-full object-cover" /> : <ImageIcon className="h-6 w-6 text-muted-foreground" aria-hidden />}
+            </div>
+            <div className="space-y-2">
+              <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choisir une image" className="block text-sm"
+                onChange={(e) => onPickFile(e.target.files?.[0] ?? null)} />
+              {(imagePath || file) && !removeImage && (
+                <button type="button" className="text-sm text-destructive underline underline-offset-4"
+                  onClick={() => { setFile(null); setRemoveImage(true); }}>Retirer l'image</button>
+              )}
+            </div>
+          </div>
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="h-4 w-4" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+          Visible sur la boutique (décocher pour masquer la catégorie et ses produits)
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="h-4 w-4" checked={showOnHome} onChange={(e) => setShowOnHome(e.target.checked)} />
+          Afficher sur la page d'accueil
+        </label>
+        <div className="flex justify-end gap-3 pt-2">
+          <button type="button" onClick={onClose} className={actionBtn}>Annuler</button>
+          <button type="submit" disabled={saving} className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60">
+            {saving ? "Enregistrement…" : "Enregistrer"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function ReassignDialog({
+  category, others, count, busy, onCancel, onReassignDelete, onHide,
+}: {
+  category: CategoryRow; others: CategoryRow[]; count: number; busy: boolean;
+  onCancel: () => void; onReassignDelete: (toId: string) => void; onHide: () => void;
+}) {
+  const uid = useId();
+  const [target, setTarget] = useState(others[0]?.id ?? "");
+  return (
+    <Modal title={`Supprimer « ${category.name_fr} »`} onClose={onCancel}>
+      <p className="mt-3 text-sm text-muted-foreground">
+        Cette catégorie contient {count} produit{count > 1 ? "s" : ""}. Réaffectez-les à une autre catégorie avant de la supprimer, ou masquez-la simplement (rien n'est perdu).
+      </p>
+      {others.length > 0 && (
+        <div className="mt-4">
+          <label htmlFor={`${uid}-target`} className={labelCls}>Réaffecter les produits à</label>
+          <select id={`${uid}-target`} className={inputCls} value={target} onChange={(e) => setTarget(e.target.value)}>
+            {others.map((o) => <option key={o.id} value={o.id}>{o.name_fr}{o.is_active ? "" : " (masquée)"}</option>)}
+          </select>
+        </div>
+      )}
+      <div className="mt-6 flex flex-wrap justify-end gap-3">
+        <button type="button" onClick={onCancel} disabled={busy} className={actionBtn}>Annuler</button>
+        <button type="button" onClick={onHide} disabled={busy} className={actionBtn}>Masquer plutôt</button>
+        <button type="button" disabled={busy || !target} onClick={() => onReassignDelete(target)}
+          className="inline-flex h-9 items-center rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground disabled:opacity-50">
+          Réaffecter et supprimer
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function AdminCategoriesPage() {
+  const [rows, setRows] = useState<CategoryRow[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<CategoryRow | "new" | null>(null);
+  const [reassigning, setReassigning] = useState<CategoryRow | null>(null);
+  const busy = busyId !== null;
+
+  const load = useCallback(async (silent: boolean) => {
+    if (!silent) setLoading(true);
+    try {
+      const [r, c] = await Promise.all([listCategories(), countProductsByCategory()]);
+      setRows(r);
+      setCounts(c);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => { void load(false); }, [load]);
+
+  const closeEditor = useCallback(() => { setEditing(null); void load(true); }, [load]);
+
+  const run = async (id: string, fn: () => Promise<void>, okMsg?: string) => {
+    setBusyId(id);
+    setError(null);
+    setNotice(null);
+    try {
+      await fn();
+      if (okMsg) setNotice(okMsg);
+      await load(true);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const move = (index: number, dir: -1 | 1) => {
+    const a = rows[index];
+    const b = rows[index + dir];
+    if (!a || !b) return;
+    const ids = rows.map((r) => r.id);
+    ids[index] = b.id;
+    ids[index + dir] = a.id;
+    void run(a.id, () => reorderCategories(ids));
+  };
+
+  const toggleActive = (c: CategoryRow) =>
+    void run(c.id, () => setCategoryActive(c.id, !c.is_active), c.is_active ? "Catégorie masquée." : "Catégorie réactivée.");
+
+  const onDelete = (c: CategoryRow) => {
+    if ((counts[c.id] ?? 0) > 0) { setReassigning(c); return; }
+    if (!window.confirm(`Supprimer définitivement la catégorie « ${c.name_fr} » ?`)) return;
+    void run(c.id, async () => {
+      await deleteCategory(c.id);
+      if (c.image_path) await removeStorageObject(c.image_path);
+    }, "Catégorie supprimée.");
+  };
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
+        <div>
+          <h1 className="text-xl font-display">Catégories</h1>
+          <Link to="/admin" className="text-xs text-muted-foreground underline underline-offset-4">Tableau de bord</Link>
+        </div>
+        <button type="button" onClick={() => setEditing("new")}
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
+          <Plus className="h-4 w-4" aria-hidden /> Ajouter une catégorie
+        </button>
+      </header>
+      <main className="container-page max-w-3xl py-8">
+        <p className="mb-6 text-sm text-muted-foreground">
+          Une catégorie masquée disparaît de la boutique publique (accueil et filtres), ainsi que ses produits. Rien n'est supprimé : réactivez-la pour tout rétablir.
+        </p>
+        {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+        {notice && <div role="status" className="mb-4 rounded-md border bg-card p-3 text-sm">{notice}</div>}
+
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aucune catégorie.</p>
+        ) : (
+          <ul className="space-y-3">
+            {rows.map((c, i) => {
+              const n = counts[c.id] ?? 0;
+              const translations = [c.name_it, c.name_ar].filter(Boolean).join(" · ");
+              return (
+                <li key={c.id} className={"flex flex-wrap items-center gap-4 rounded-lg border bg-card p-4" + (c.is_active ? "" : " opacity-70")}>
+                  <div className="flex flex-col gap-1">
+                    <button type="button" className={iconBtn} aria-label={`Monter ${c.name_fr}`} disabled={busy || i === 0} onClick={() => move(i, -1)}>
+                      <ArrowUp className="h-4 w-4" aria-hidden />
+                    </button>
+                    <button type="button" className={iconBtn} aria-label={`Descendre ${c.name_fr}`} disabled={busy || i === rows.length - 1} onClick={() => move(i, 1)}>
+                      <ArrowDown className="h-4 w-4" aria-hidden />
+                    </button>
+                  </div>
+                  <Thumb c={c} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{c.name_fr}</p>
+                    <p className="text-xs text-muted-foreground">{translations || "Traductions non renseignées"}</p>
+                    <p className="mt-1 flex flex-wrap gap-2 text-xs">
+                      <span className={"rounded px-2 py-0.5 " + (c.is_active ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")}>
+                        {c.is_active ? "Visible" : "Masquée"}
+                      </span>
+                      {c.show_on_home && <span className="rounded bg-muted px-2 py-0.5 text-muted-foreground">Accueil</span>}
+                      <span className="rounded bg-muted px-2 py-0.5 text-muted-foreground">{n} produit{n > 1 ? "s" : ""}</span>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={actionBtn} disabled={busy} onClick={() => setEditing(c)}>
+                      <Pencil className="h-4 w-4" aria-hidden /> Modifier
+                    </button>
+                    <button type="button" className={actionBtn} disabled={busy} onClick={() => toggleActive(c)}>
+                      {c.is_active ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+                      {c.is_active ? "Masquer" : "Réactiver"}
+                    </button>
+                    <button type="button" className={actionBtn + " text-destructive"} disabled={busy} onClick={() => onDelete(c)}>
+                      <Trash2 className="h-4 w-4" aria-hidden /> Supprimer
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </main>
+
+      {editing && <CategoryEditor initial={editing === "new" ? null : editing} onClose={closeEditor} />}
+      {reassigning && (
+        <ReassignDialog
+          category={reassigning}
+          others={rows.filter((r) => r.id !== reassigning.id)}
+          count={counts[reassigning.id] ?? 0}
+          busy={busy}
+          onCancel={() => setReassigning(null)}
+          onHide={() => { const c = reassigning; setReassigning(null); void run(c.id, () => setCategoryActive(c.id, false), "Catégorie masquée."); }}
+          onReassignDelete={(toId) => {
+            const c = reassigning;
+            setReassigning(null);
+            void run(c.id, async () => {
+              await reassignCategory(c.id, toId);
+              await deleteCategory(c.id);
+              if (c.image_path) await removeStorageObject(c.image_path);
+            }, "Produits réaffectés, catégorie supprimée.");
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+===== E:\artyfam\src\routes\admin\index.tsx =====
+
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { LogOut, Package, Layers, ShoppingCart, Boxes } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminNavCard } from "@/components/admin/AdminNavCard";
+
+export const Route = createFileRoute("/admin/")({
+  component: AdminDashboard,
+});
+
+function AdminDashboard() {
+  const navigate = useNavigate();
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/admin/login" });
+  };
+
+  const cards = [
+    {
+      icon: Package,
+      title: "Produits",
+      desc: "G\u00e9rer le catalogue",
+      to: "/admin/products" as const,
+    },
+    {
+      icon: Layers,
+      title: "Cat\u00e9gories",
+      desc: "G\u00e9rer les cat\u00e9gories",
+      to: "/admin/categories" as const,
+    },
+    {
+      icon: Boxes,
+      title: "Stock",
+      desc: "Voir et surveiller l'inventaire",
+      to: "/admin/stock" as const,
+    },
+    {
+      icon: ShoppingCart,
+      title: "Commandes",
+      desc: "Suivre les commandes",
+      to: "/admin/orders" as const,
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="sticky top-0 z-30 border-b bg-card/85 backdrop-blur supports-[backdrop-filter]:bg-card/70">
+        <div className="container-page flex items-center justify-between py-3">
+          <div className="flex items-baseline gap-3">
+            <span className="font-display text-2xl font-semibold tracking-tight">FAMELIO</span>
+            <span className="eyebrow">Admin</span>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            className="inline-flex min-h-10 items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <LogOut className="h-4 w-4 rtl:rotate-180" />
+            D&eacute;connexion
+          </button>
+        </div>
+      </header>
+
+      <main className="container-page py-10">
+                <AdminPageHeader
+          title="Tableau de bord"
+          description={
+            "G\u00e9rez le catalogue, les cat\u00e9gories, l'inventaire et les commandes de la boutique."
+          }
+        />
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {cards.map((c) => (
+            <AdminNavCard
+              key={c.title}
+              icon={c.icon}
+              title={c.title}
+              description={c.desc}
+              to={c.to}
+            />
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+===== E:\artyfam\src\routes\admin\orders.tsx =====
+
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import {
+  DELETABLE_STATUSES,
+  RETURNABLE_STATUSES,
+  SELECTABLE_STATUSES,
+  STATUSES,
+  deleteOrders,
+  listOrders,
+  markWhatsappValidated,
+  returnOrders,
+  setOrderStatus,
+  waNumber,
+  type Order,
+} from "@/integrations/supabase/orders-admin";
+import { formatPrice } from "@/lib/shop";
+
+export const Route = createFileRoute("/admin/orders")({
+  component: OrdersPage,
+});
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
+const field = "h-10 rounded-md border border-input bg-card px-3 text-sm";
+const btn = "inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50";
+const money = (n: number) => formatPrice(n, "fr");
+const label = (s: string) => STATUSES.find((x) => x.value === s)?.label ?? s;
+const statusLabel = (o: Order) => (o.status === "mixed" ? "Statuts mixtes" : label(o.status));
+
+function deleteBlockReason(o: Order): string | null {
+  if (o.status === "mixed") return "Statuts mixtes : les produits de cette commande n'ont pas tous le même statut.";
+  if (!DELETABLE_STATUSES.includes(o.status)) return "Commande encore active : elle doit être Livrée, Annulée ou Retournée.";
+  if (!o.whatsappValidated) return "Validation WhatsApp manquante.";
+  return null;
+}
+
+function OrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [returning, setReturning] = useState<string | null>(null);
+  const [returnIds, setReturnIds] = useState<string[]>([]);
+  const [received, setReceived] = useState(true);
+  const [defective, setDefective] = useState(false);
+  const [note, setNote] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setOrders(await listOrders());
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const act = async (key: string, fn: () => Promise<void>) => {
+    setBusy(key);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(errMsg(e));
+    }
+    await load();
+    setBusy(null);
+  };
+
+  const changeStatus = (o: Order, status: string) => {
+    if (status === "cancelled" && !window.confirm("Annuler cette commande ? Le stock sera remis.")) return;
+    void act(o.key, () => setOrderStatus(o.ids, status));
+  };
+
+  const remove = (o: Order) => {
+    if (!window.confirm(`Supprimer définitivement la commande ${o.reference} ? Cette action est irréversible. Le stock ne sera pas modifié.`)) return;
+    void act(o.key, () => deleteOrders(o.ids));
+  };
+
+  const openReturn = (o: Order) => {
+    if (returning === o.key) {
+      setReturning(null);
+      return;
+    }
+    setReturning(o.key);
+    // Par défaut : seuls les produits encore éligibles (pas déjà retournés/annulés) sont cochés.
+    setReturnIds(o.lines.filter((l) => RETURNABLE_STATUSES.includes(l.status)).map((l) => l.id));
+    setReceived(true);
+    setDefective(false);
+    setNote("");
+  };
+
+  const toggleReturnId = (id: string) => {
+    setReturnIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const confirmReturn = (o: Order) => {
+    if (returnIds.length === 0) {
+      setError("Sélectionnez au moins un produit à retourner.");
+      return;
+    }
+    const eligible = o.lines.filter((l) => RETURNABLE_STATUSES.includes(l.status));
+    const multi = returnIds.length < eligible.length;
+    const text = received && !defective
+      ? "Le(s) produit(s) sélectionné(s) sera(seront) remis en stock vendable."
+      : "Le(s) produit(s) sélectionné(s) ne sera(seront) PAS remis en stock vendable.";
+    const scope = multi ? `${returnIds.length} article(s) sur ${eligible.length}` : "tous les articles concernés";
+    if (!window.confirm(`Enregistrer le retour de ${o.reference} (${scope}) ? ${text}`)) return;
+    void act(o.key, async () => {
+      await returnOrders(returnIds, received, defective, note);
+      setReturning(null);
+      setReturnIds([]);
+      setNote("");
+    });
+  };
+
+  const q = search.trim().toLowerCase();
+  const shown = orders.filter((o) =>
+    (filter === "all" || o.status === filter) &&
+    (!q || [o.reference, o.name, o.phone].some((x) => x.toLowerCase().includes(q))),
+  );
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
+        <h1 className="text-xl font-display">Commandes</h1>
+        <Link to="/admin" className="text-sm text-muted-foreground underline underline-offset-4">Tableau de bord</Link>
+      </header>
+      <main className="container-page max-w-5xl py-8">
+        <div className="mb-6 flex flex-wrap gap-3">
+          <input aria-label="Rechercher" placeholder="Référence, nom, téléphone…" className={field + " w-64"}
+            value={search} onChange={(e) => setSearch(e.target.value)} />
+          <select aria-label="Statut" className={field} value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="all">Tous les statuts</option>
+            {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </div>
+
+        {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : shown.length === 0 ? (
+          <p className="rounded-lg border border-dashed bg-card p-6 text-sm text-muted-foreground">Aucune commande.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border bg-card">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-surface text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <th className="px-4 py-3">Référence</th>
+                  <th className="px-4 py-3">Client</th>
+                  <th className="px-4 py-3">Téléphone</th>
+                  <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-4 py-3">Statut</th>
+                  <th className="px-4 py-3">Créé le</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((o) => {
+                  const isOpen = expanded === o.key;
+                  const block = deleteBlockReason(o);
+                  const locked = o.status === "returned";
+                  const anyReturnable = o.lines.some((l) => RETURNABLE_STATUSES.includes(l.status));
+                  const wa = `https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent(
+                    `Bonjour ${o.name}, c'est FAMELIO SHOP au sujet de votre commande ${o.reference}.`)}`;
+                  return (
+                    <>
+                      <tr key={o.key} className="cursor-pointer border-b last:border-0 hover:bg-accent/40"
+                        onClick={() => setExpanded(isOpen ? null : o.key)}>
+                        <td className="px-4 py-3 font-mono text-xs font-semibold">{o.reference}</td>
+                        <td className="px-4 py-3">{o.name}</td>
+                        <td className="px-4 py-3" dir="ltr">{o.phone}</td>
+                        <td className="px-4 py-3 text-right">{money(o.total)}</td>
+                        <td className="px-4 py-3">
+                          <span className={"rounded px-2 py-0.5 text-xs " + (o.status === "mixed" ? "bg-amber-100 text-amber-800" : "bg-muted")}>
+                            {statusLabel(o)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                          {o.createdAt ? new Date(o.createdAt).toLocaleString("fr-FR") : ""}
+                        </td>
+                        <td className="px-4 py-3 text-right text-muted-foreground">{isOpen ? "▾" : "▸"}</td>
+                      </tr>
+                      {isOpen && (
+                        <tr className="border-b bg-surface/60">
+                          <td colSpan={7} className="px-4 py-5">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="text-sm text-muted-foreground">
+                                {[o.governorate, o.delegation].filter(Boolean).join(" · ")}{o.governorate || o.delegation ? " — " : ""}{o.address}
+                                {o.notes && <p className="mt-1">Note : {o.notes}</p>}
+                              </div>
+                              {locked ? (
+                                <span className="rounded bg-muted px-2 py-1 text-xs">{label(o.status)}</span>
+                              ) : o.status === "mixed" ? (
+                                <span className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-800"
+                                  title="Les produits de cette commande n'ont pas tous le même statut.">Statuts mixtes</span>
+                              ) : (
+                                <select aria-label="Changer le statut" className={field} value={o.status} disabled={busy === o.key}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => changeStatus(o, e.target.value)}>
+                                  {!SELECTABLE_STATUSES.some((s) => s.value === o.status) && <option value={o.status}>{label(o.status)}</option>}
+                                  {SELECTABLE_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                                </select>
+                              )}
+                            </div>
+
+                            <ul className="mt-4 divide-y border-t text-sm">
+                              {o.lines.map((l) => (
+                                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                                  <span className="flex flex-wrap items-center gap-2">
+                                    {l.qty}× {l.productName}{l.color ? " · " + l.color : ""}{l.size ? " · " + l.size : ""}
+                                    {l.status === "returned" && (
+                                      <span className="rounded bg-rose-100 px-2 py-0.5 text-[11px] text-rose-700">Retournée</span>
+                                    )}
+                                    {l.status === "cancelled" && (
+                                      <span className="rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">Annulée</span>
+                                    )}
+                                  </span>
+                                  <span>{money(l.total)}</span>
+                                  {l.status === "returned" && (
+                                    <span className="w-full text-[11px] text-muted-foreground">
+                                      Retour : {l.returnReceived ? "reçu" : "non reçu"}, {l.returnDefective ? "défectueux" : "non défectueux"} —{" "}
+                                      {l.returnRestocked ? "remis en stock" : "non remis en stock"}{l.returnNote ? ". " + l.returnNote : ""}
+                                    </span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                            <div className="mt-2 space-y-1 border-t pt-3 text-sm">
+                              <p className="flex justify-between"><span>Total articles</span><span>{money(o.subtotal)}</span></p>
+                              <p className="flex justify-between"><span>Livraison</span><span>{o.deliveryFee > 0 ? money(o.deliveryFee) : "Offerte"}</span></p>
+                              <p className="flex justify-between font-semibold"><span>Total</span><span>{money(o.total)}</span></p>
+                            </div>
+
+                            <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4" onClick={(e) => e.stopPropagation()}>
+                              <a href={wa} target="_blank" rel="noreferrer" className={btn}>Écrire sur WhatsApp</a>
+                              <button type="button" className={btn} disabled={busy === o.key || o.whatsappValidated}
+                                onClick={() => void act(o.key, () => markWhatsappValidated(o.ids))}>
+                                {o.whatsappValidated ? "Confirmé par WhatsApp ✓" : "Confirmé par WhatsApp"}
+                              </button>
+                              {anyReturnable && (
+                                <button type="button" className={btn} disabled={busy === o.key}
+                                  onClick={() => openReturn(o)}>Retour</button>
+                              )}
+                              <button type="button" className={btn + " text-destructive"} disabled={busy === o.key || block !== null}
+                                title={block ?? "Supprimer la commande"} onClick={() => remove(o)}>Supprimer</button>
+                            </div>
+                            {block && <p className="mt-2 text-xs text-muted-foreground">Suppression impossible : {block}</p>}
+
+                            {returning === o.key && (
+                              <div className="mt-4 space-y-3 rounded-md border p-4 text-sm" onClick={(e) => e.stopPropagation()}>
+                                {o.lines.filter((l) => RETURNABLE_STATUSES.includes(l.status)).length > 1 && (
+                                  <div className="space-y-1">
+                                    <p className="text-xs font-medium text-muted-foreground">Produit(s) concerné(s) par ce retour :</p>
+                                    <ul className="space-y-1">
+                                      {o.lines.filter((l) => RETURNABLE_STATUSES.includes(l.status)).map((l) => (
+                                        <li key={l.id}>
+                                          <label className="flex items-center gap-2">
+                                            <input type="checkbox" className="h-4 w-4" checked={returnIds.includes(l.id)}
+                                              onChange={() => toggleReturnId(l.id)} />
+                                            {l.qty}× {l.productName}{l.color ? " · " + l.color : ""}{l.size ? " · " + l.size : ""} — {money(l.total)}
+                                          </label>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+                                <label className="flex items-center gap-2">
+                                  <input type="checkbox" className="h-4 w-4" checked={received}
+                                    onChange={(e) => setReceived(e.target.checked)} /> Produit reçu
+                                </label>
+                                <label className="flex items-center gap-2">
+                                  <input type="checkbox" className="h-4 w-4" checked={defective}
+                                    onChange={(e) => setDefective(e.target.checked)} /> Produit défectueux
+                                </label>
+                                <p className="text-xs text-muted-foreground">
+                                  {received && !defective ? "Remise en stock vendable." : "Pas de remise en stock vendable."}
+                                </p>
+                                <input aria-label="Note de retour" placeholder="Note (optionnel)" maxLength={500} className={field + " w-full"}
+                                  value={note} onChange={(e) => setNote(e.target.value)} />
+                                <button type="button" className={btn} disabled={busy === o.key || returnIds.length === 0} onClick={() => confirmReturn(o)}>
+                                  Enregistrer le retour
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+===== E:\artyfam\src\routes\admin\products.tsx =====
+
+import { createFileRoute, Link, Outlet, useMatches } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Copy, Eye, EyeOff, ImageIcon, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  PAGE_SIZE,
+  deleteProduct,
+  duplicateProduct,
+  listCategoryOptions,
+  listProducts,
+  setProductStatus,
+  type CategoryOption,
+  type ProductOrigin,
+  type ProductListResult,
+  type ProductListRow,
+  type ProductStatus,
+} from "@/integrations/supabase/products-admin";
+
+export const Route = createFileRoute("/admin/products")({
+  head: () => ({ meta: [{ title: "Produits | FAMELIO SHOP Admin" }, { name: "robots", content: "noindex" }] }),
+  component: AdminProductsLayout,
+});
+
+function AdminProductsLayout() {
+  const matches = useMatches();
+  const isList = matches[matches.length - 1]?.routeId === "/admin/products";
+  return isList ? <ProductsListPage /> : <Outlet />;
+}
+
+const STATUS_BADGE: Record<ProductStatus, { label: string; cls: string }> = {
+  draft: { label: "Brouillon", cls: "bg-muted text-muted-foreground" },
+  published: { label: "Publié", cls: "bg-success/15 text-success" },
+  hidden: { label: "Masqué", cls: "bg-muted text-muted-foreground" },
+};
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
+const fieldCls = "h-10 rounded-md border border-input bg-card px-3 text-sm";
+const actionBtn =
+  "inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs transition hover:bg-accent disabled:pointer-events-none disabled:opacity-50";
+
+function formatPrice(p: ProductListRow): string {
+  return `${p.price.toFixed(3)} TND`;
+}
+
+function ProductsListPage() {
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<ProductStatus | "all">("all");
+  const [categoryId, setCategoryId] = useState("all");
+  const [origin, setOrigin] = useState<ProductOrigin | "all">("all");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<ProductListResult>({ rows: [], total: 0 });
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const lastPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
+  const categoryName = useMemo(() => new Map(categories.map((c) => [c.id, c.name_fr] as const)), [categories]);
+
+  useEffect(() => {
+    const t = setTimeout(() => { setSearch(searchInput); setPage(1); }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  useEffect(() => {
+    listCategoryOptions().then(setCategories).catch((e) => setError(errMsg(e)));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    listProducts({ page, search, status, categoryId, origin })
+      .then((res) => { if (!cancelled) { setData(res); setError(null); } })
+      .catch((e) => { if (!cancelled) setError(errMsg(e)); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [page, search, status, categoryId, origin, reloadKey]);
+
+  useEffect(() => {
+    if (!loading && data.rows.length === 0 && page > 1 && data.total > 0) setPage(lastPage);
+  }, [loading, data, page, lastPage]);
+
+  const act = async (id: string, fn: () => Promise<unknown>, okMsg: string) => {
+    setBusyId(id);
+    setError(null);
+    setNotice(null);
+    try {
+      await fn();
+      setNotice(okMsg);
+      setReloadKey((k) => k + 1);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const togglePublish = (p: ProductListRow) => {
+    if (p.status !== "published" && p.price <= 0) {
+      setError("Définissez un prix supérieur à 0 avant de publier ce produit.");
+      return;
+    }
+    void act(p.id, () => setProductStatus(p.id, p.status === "published" ? "draft" : "published"),
+      p.status === "published" ? "Produit dépublié (brouillon)." : "Produit publié.");
+  };
+
+  const onDelete = (p: ProductListRow) => {
+    if (!window.confirm(`Supprimer définitivement « ${p.name_fr} » ? Cette action est irréversible.`)) return;
+    void act(p.id, () => deleteProduct(p.id), "Produit supprimé.");
+  };
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
+        <div>
+          <h1 className="text-xl font-display">Produits</h1>
+          <Link to="/admin" className="text-xs text-muted-foreground underline underline-offset-4">Tableau de bord</Link>
+        </div>
+        <Link to="/admin/products/new" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
+          <Plus className="h-4 w-4" aria-hidden /> Ajouter un produit
+        </Link>
+      </header>
+
+      <main className="container-page py-8">
+        <div className="mb-6 flex flex-wrap gap-3">
+          <input type="search" aria-label="Rechercher un produit" placeholder="Rechercher (FR, IT, AR)…" value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)} className={fieldCls + " w-64"} />
+          <select aria-label="Filtrer par statut" value={status}
+            onChange={(e) => { setStatus(e.target.value as ProductStatus | "all"); setPage(1); }} className={fieldCls}>
+            <option value="all">Tous les statuts</option>
+            <option value="draft">Brouillon</option>
+            <option value="published">Publié</option>
+            <option value="hidden">Masqué</option>
+          </select>
+          <select aria-label="Filtrer par catégorie" value={categoryId}
+            onChange={(e) => { setCategoryId(e.target.value); setPage(1); }} className={fieldCls}>
+            <option value="all">Toutes les catégories</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name_fr}{c.is_active ? "" : " (masquée)"}</option>)}
+          </select>
+          <select aria-label="Filtrer par origine" value={origin}
+            onChange={(e) => { setOrigin(e.target.value as ProductOrigin | "all"); setPage(1); }} className={fieldCls}>
+            <option value="all">Toutes les origines</option>
+            <option value="tunisia">Tunisie</option>
+            <option value="italy">Italie</option>
+          </select>
+        </div>
+
+        {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+        {notice && <div role="status" className="mb-4 rounded-md border bg-card p-3 text-sm">{notice}</div>}
+
+        {loading && data.rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : data.rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aucun produit trouvé.</p>
+        ) : (
+          <div className={"overflow-x-auto rounded-lg border bg-card" + (loading ? " opacity-60" : "")}>
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Image</th>
+                  <th className="px-4 py-3">Produit</th>
+                  <th className="px-4 py-3">Catégorie</th>
+                  <th className="px-4 py-3">Prix</th>
+                  <th className="px-4 py-3">Statut</th>
+                  <th className="px-4 py-3">Variantes</th>
+                  <th className="px-4 py-3">Stock</th>
+                  <th className="px-4 py-3">Créé le</th>
+                  <th className="px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((p) => {
+                  const busy = busyId === p.id;
+                  const badge = STATUS_BADGE[p.status];
+                  return (
+                    <tr key={p.id} className="border-t align-middle">
+                      <td className="px-4 py-3">
+                        <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-md border bg-placeholder">
+                          {p.imageUrl ? (
+                            <img src={p.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                          ) : (
+                            <ImageIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 font-medium">
+                        {p.name_fr}
+                        {p.is_featured && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">Mis en avant</span>}
+                      </td>
+                      <td className="px-4 py-3">{p.category_id ? (categoryName.get(p.category_id) ?? "—") : "—"}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {formatPrice(p)}
+                        {p.original_price !== null && p.original_price > p.price && (
+                          <s className="ms-2 text-xs text-muted-foreground">{p.original_price}</s>
+                        )}
+                      </td>
+                      <td className="px-4 py-3"><span className={"rounded px-2 py-0.5 text-xs " + badge.cls}>{badge.label}</span></td>
+                      <td className="px-4 py-3">{p.variantCount}</td>
+                      <td className="px-4 py-3 text-muted-foreground">—</td>
+                      <td className="px-4 py-3 whitespace-nowrap">{new Date(p.created_at).toLocaleDateString("fr-FR")}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          <Link to="/admin/products/$productId" params={{ productId: p.id }} className={actionBtn}>
+                            <Pencil className="h-3.5 w-3.5" aria-hidden /> Modifier
+                          </Link>
+                          {p.status === "published" && (
+                            <Link to="/product/$slug" params={{ slug: p.id }} target="_blank" rel="noreferrer" className={actionBtn}>Aperçu</Link>
+                          )}
+                          <button type="button" className={actionBtn} disabled={busy} onClick={() => togglePublish(p)}>
+                            {p.status === "published" ? <EyeOff className="h-3.5 w-3.5" aria-hidden /> : <Eye className="h-3.5 w-3.5" aria-hidden />}
+                            {p.status === "published" ? "Dépublier" : "Publier"}
+                          </button>
+                          <button type="button" className={actionBtn} disabled={busy}
+                            onClick={() => void act(p.id, () => duplicateProduct(p.id), "Produit dupliqué (brouillon).")}>
+                            <Copy className="h-3.5 w-3.5" aria-hidden /> Dupliquer
+                          </button>
+                          <button type="button" className={actionBtn + " text-destructive"} disabled={busy} onClick={() => onDelete(p)}>
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden /> Supprimer
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {data.total > 0 && (
+          <nav aria-label="Pagination" className="mt-6 flex items-center justify-between text-sm">
+            <p className="text-muted-foreground">{data.total} produit{data.total > 1 ? "s" : ""}</p>
+            <div className="flex items-center gap-2">
+              <button type="button" className={actionBtn} disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)} aria-label="Page précédente">
+                <ChevronLeft className="h-4 w-4" aria-hidden />
+              </button>
+              <span aria-live="polite">Page {Math.min(page, lastPage)} / {lastPage}</span>
+              <button type="button" className={actionBtn} disabled={page >= lastPage || loading} onClick={() => setPage((p) => p + 1)} aria-label="Page suivante">
+                <ChevronRight className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+          </nav>
+        )}
+      </main>
+    </div>
+  );
+}
+
+===== E:\artyfam\src\routes\admin\products\$productId.tsx =====
+
+import { createFileRoute } from "@tanstack/react-router";
+import { ProductForm } from "@/components/admin/ProductForm";
+
+export const Route = createFileRoute("/admin/products/$productId")({
+  component: EditProductPage,
+});
+
+function EditProductPage() {
+  const { productId } = Route.useParams();
+  return <ProductForm key={productId} productId={productId} />;
+}
+
+===== E:\artyfam\src\routes\admin\products\new.tsx =====
+
+import { createFileRoute } from "@tanstack/react-router";
+import { ProductForm } from "@/components/admin/ProductForm";
+
+export const Route = createFileRoute("/admin/products/new")({
+  component: () => <ProductForm />,
+});
+
+===== E:\artyfam\src\routes\admin\route.tsx =====
+
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured } from "@/integrations/supabase/config";
+import { isCurrentUserAdmin } from "@/integrations/supabase/admin-db";
+
+// Routes under /admin that must stay reachable without an authorized admin
+// session: the login form itself, and the two password-recovery steps.
+const PUBLIC_ADMIN_PATHS = ["/admin/login", "/admin/forgot-password", "/admin/reset-password"];
+
+export const Route = createFileRoute("/admin")({
+  // The admin area is browser-only: the session lives in the browser, and every
+  // privileged operation is enforced by the database (RLS + is_admin() RPCs).
+  // Remove this line if the GitHub Pages build objects to it.
+  ssr: false,
+  beforeLoad: async ({ location }) => {
+    if (PUBLIC_ADMIN_PATHS.includes(location.pathname)) return;
+
+    if (!isSupabaseConfigured) {
+      throw redirect({ to: "/admin/login" });
+    }
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      throw redirect({ to: "/admin/login" });
+    }
+
+    // UX gate only: the database independently enforces admin rights.
+    let admin = false;
+    try {
+      admin = await isCurrentUserAdmin();
+    } catch {
+      admin = false;
+    }
+    if (!admin) {
+      throw redirect({ to: "/admin/login" });
+    }
+  },
+  component: () => <Outlet />,
+});
+
+===== E:\artyfam\src\routes\admin\stock.tsx =====
+
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { listStock, type StockRow } from "@/integrations/supabase/stock-admin";
+
+export const Route = createFileRoute("/admin/stock")({
+  component: StockPage,
+});
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
+
+function StockPage() {
+  const [rows, setRows] = useState<StockRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [threshold, setThreshold] = useState(3);
+  const [lowOnly, setLowOnly] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    listStock()
+      .then((r) => { if (!cancelled) setRows(r); })
+      .catch((e) => { if (!cancelled) setError(errMsg(e)); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const low = (n: number) => n <= threshold;
+  const shown = rows.filter((r) => !lowOnly || low(r.quantity));
+  const lowCount = rows.filter((r) => low(r.quantity)).length;
+  const cell = (n: number) => (n === 0 ? "font-semibold text-destructive" : low(n) ? "font-semibold text-promo" : "");
+
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-4">
+        <h1 className="text-xl font-display">Stock</h1>
+        <Link to="/admin" className="text-sm text-muted-foreground underline underline-offset-4">Tableau de bord</Link>
+      </header>
+      <main className="container-page max-w-4xl py-8">
+        <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
+          <label className="flex items-center gap-2">
+            Alerte quand le stock est ≤
+            <input type="number" min={0} className="h-10 w-20 rounded-md border border-input bg-card px-3 text-sm" value={threshold}
+              onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" className="h-4 w-4" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />
+            Stock bas seulement
+          </label>
+          <span className="text-muted-foreground">{lowCount} variante(s) à réapprovisionner</span>
+        </div>
+
+        {error && <div role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Chargement…</p>
+        ) : shown.length === 0 ? (
+          <p className="rounded-lg border border-dashed bg-card p-6 text-sm text-muted-foreground">Aucune variante à afficher.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border bg-card">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Produit</th>
+                  <th className="px-4 py-3">Variante</th>
+                  <th className="px-4 py-3">Quantité</th>
+                  <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.variantId} className="border-t align-middle">
+                    <td className="px-4 py-3 font-medium">{r.productName}</td>
+                    <td className="px-4 py-3">
+                      {r.label}
+                      {!r.active && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">Inactive</span>}
+                    </td>
+                    <td className={"px-4 py-3 " + cell(r.quantity)}>{r.quantity}</td>
+                    <td className="px-4 py-3">
+                      <Link to="/admin/products/$productId" params={{ productId: r.productId }} className="text-xs underline underline-offset-4">Modifier</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+===== E:\artyfam\src\test\product-options-admin.test.ts =====
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const h = vi.hoisted(() => ({ from: vi.fn() }));
+vi.mock("../integrations/supabase/admin-db", () => ({
+  db: { from: h.from },
+  describeDbError: (e: { message?: string }) => e?.message ?? "db error",
+}));
+
+import { MARKET_CODE } from "../integrations/supabase/product-prices-admin";
+import {
+  MAX_COMBINATIONS,
+  addValue,
+  deleteVariants,
+  countCombinations,
+  generateVariants,
+  saveStock,
+  updateValueField,
+  variantLabel,
+  type OptionGroup,
+  type OptionValue,
+  type Variant,
+} from "../integrations/supabase/product-options-admin";
+
+type Row = Record<string, unknown>;
+
+/* ---------- fixtures ---------- */
+
+const val = (id: string, group_id: string, value_fr: string, sort_order = 0, hex = ""): OptionValue => ({
+  id, group_id, value_fr, value_it: "", value_ar: "", value_en: "", hex, sort_order,
+});
+const group = (id: string, kind: "text" | "color", values: OptionValue[]): OptionGroup => ({
+  id, product_id: "p1", name_fr: id, name_it: "", name_ar: "", name_en: "", kind, sort_order: 0, values,
+});
+const variant = (valueIds: string[], option_key = [...valueIds].sort().join("|")): Variant => ({
+  id: "v-" + option_key, sku: "", is_active: true, option_key, valueIds, quantity: 0,
+});
+
+const color = group("color", "color", [
+  val("c1", "color", "Rouge", 0, "#ff0000"),
+  val("c2", "color", "Bleu", 1, "#0000ff"),
+]);
+const size = group("size", "text", [val("s1", "size", "S", 0), val("s2", "size", "M", 1)]);
+
+beforeEach(() => {
+  h.from.mockReset();
+});
+
+/* ---------- pure helpers ---------- */
+
+describe("variantLabel", () => {
+  it("joins one value per group, in group order", () => {
+    expect(variantLabel(variant(["s2", "c1"]), [color, size])).toBe("Rouge / M");
+  });
+  it("skips groups the variant has no value for", () => {
+    expect(variantLabel(variant(["s1"]), [color, size])).toBe("S");
+  });
+  it("falls back to 'Variante unique' when there are no options", () => {
+    expect(variantLabel(variant([], "default"), [])).toBe("Variante unique");
+  });
+});
+
+describe("countCombinations", () => {
+  it("returns 1 for no groups (single default variant)", () => {
+    expect(countCombinations([])).toBe(1);
+  });
+  it("multiplies value counts across groups", () => {
+    expect(countCombinations([color, size])).toBe(4);
+  });
+  it("returns 0 if any group is empty", () => {
+    expect(countCombinations([color, group("empty", "text", [])])).toBe(0);
+  });
+});
+
+/* ---------- generateVariants: guards (no db access) ---------- */
+
+describe("generateVariants: guards", () => {
+  it("rejects a group without values", async () => {
+    const empty = group("Matière", "text", []);
+    await expect(generateVariants("p1", [color, empty], [])).rejects.toThrow(/Matière/);
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it(`rejects more than ${MAX_COMBINATIONS} combinations`, async () => {
+    const many = (id: string, n: number) =>
+      group(id, "text", Array.from({ length: n }, (_, i) => val(`${id}${i}`, id, `v${i}`, i)));
+    await expect(generateVariants("p1", [many("a", 15), many("b", 14)], [])).rejects.toThrow(
+      /Trop de combinaisons \(210\)/,
+    );
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("returns 0 and writes nothing when every combination already exists", async () => {
+    const existing = [variant(["c1", "s1"]), variant(["c1", "s2"]), variant(["c2", "s1"]), variant(["c2", "s2"])];
+    await expect(generateVariants("p1", [color, size], existing)).resolves.toBe(0);
+    expect(h.from).not.toHaveBeenCalled();
+  });
+});
+
+/* ---------- generateVariants: database flow ---------- */
+
+describe("generateVariants: database flow", () => {
+  let inserts: Record<string, Row[]>;
+  let deletedIds: string[][];
+
+  function setupDb(opts: { linkError?: { message: string }; insertError?: { code?: string; message: string } } = {}) {
+    inserts = {};
+    deletedIds = [];
+    h.from.mockImplementation((table: string) => ({
+      insert: (rows: Row[]) => {
+        inserts[table] = rows;
+        if (table === "product_variants") {
+          return {
+            select: async () =>
+              opts.insertError
+                ? { data: null, error: opts.insertError }
+                : { data: rows.map((r, i) => ({ id: `new${i}`, option_key: r["option_key"] })), error: null },
+          };
+        }
+        if (table === "product_variant_options") return Promise.resolve({ error: opts.linkError ?? null });
+        return Promise.resolve({ error: null });
+      },
+      delete: () => ({
+        in: async (_col: string, ids: string[]) => {
+          deletedIds.push(ids);
+          return { error: null };
+        },
+      }),
+    }));
+  }
+
+  it("creates every combination with links, one zero stock row per variant and legacy columns", async () => {
+    setupDb();
+    const n = await generateVariants("p1", [color, size], []);
+
+    expect(n).toBe(4);
+    const rows = inserts["product_variants"]!;
+    expect(rows).toHaveLength(4);
+    expect(rows.every((r) => r["is_active"] === true && r["stock"] === 0 && r["product_id"] === "p1")).toBe(true);
+
+    const redS = rows.find((r) => r["option_key"] === "c1|s1")!;
+    expect(redS).toMatchObject({ color: "Rouge", color_hex: "#ff0000", size: "S", color_it: null, color_ar: null });
+
+    expect(inserts["product_variant_options"]).toHaveLength(8); // 4 variants x 2 values
+    expect(inserts["variant_stock"]).toHaveLength(4);
+    expect(inserts["variant_stock"]!.every((r) => r["market"] === MARKET_CODE)).toBe(true);
+    expect(inserts["variant_stock"]!.every((r) => r["quantity"] === 0)).toBe(true);
+  });
+
+  it("only creates the combinations that are missing", async () => {
+    setupDb();
+    const n = await generateVariants("p1", [color, size], [variant(["c1", "s1"])]);
+
+    expect(n).toBe(3);
+    const keys = inserts["product_variants"]!.map((r) => r["option_key"]);
+    expect(keys).not.toContain("c1|s1");
+    expect(keys).toEqual(expect.arrayContaining(["c1|s2", "c2|s1", "c2|s2"]));
+  });
+
+  it("creates one 'default' variant (no links) for a product without options", async () => {
+    setupDb();
+    const n = await generateVariants("p1", [], []);
+
+    expect(n).toBe(1);
+    expect(inserts["product_variants"]![0]).toMatchObject({ option_key: "default", color: "", size: "" });
+    expect(inserts["product_variant_options"]).toBeUndefined();
+    expect(inserts["variant_stock"]).toHaveLength(1);
+  });
+
+  it("rolls back the created variants if linking fails", async () => {
+    setupDb({ linkError: { message: "link failed" } });
+
+    await expect(generateVariants("p1", [color, size], [])).rejects.toThrow("link failed");
+    expect(deletedIds).toEqual([["new0", "new1", "new2", "new3"]]);
+    expect(inserts["variant_stock"]).toBeUndefined();
+  });
+
+  it("maps a unique-violation (23505) to a friendly message and does not link anything", async () => {
+    setupDb({ insertError: { code: "23505", message: "duplicate key" } });
+
+    await expect(generateVariants("p1", [color, size], [])).rejects.toThrow(/existent déjà/);
+    expect(inserts["product_variant_options"]).toBeUndefined();
+    expect(deletedIds).toEqual([]);
+  });
+
+  it("surfaces any other insert error message", async () => {
+    setupDb({ insertError: { code: "42501", message: "permission denied" } });
+    await expect(generateVariants("p1", [color, size], [])).rejects.toThrow("permission denied");
+  });
+});
+
+/* ---------- addValue ---------- */
+
+describe("addValue", () => {
+  let inserted: Row | undefined;
+
+  beforeEach(() => {
+    inserted = undefined;
+    h.from.mockImplementation(() => ({
+      insert: (row: Row) => {
+        inserted = row;
+        return Promise.resolve({ error: null });
+      },
+    }));
+  });
+
+  it("rejects an empty or whitespace-only value", async () => {
+    await expect(addValue(color, "   ", "#000000")).rejects.toThrow("La valeur est requise.");
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("rejects a duplicate, ignoring case and surrounding spaces", async () => {
+    await expect(addValue(color, "  rouge ", "#00ff00")).rejects.toThrow(/existe déjà/);
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid hex code", async () => {
+    await expect(addValue(color, "Vert", "#fff")).rejects.toThrow("Code couleur invalide.");
+    await expect(addValue(color, "Vert", "00ff00")).rejects.toThrow("Code couleur invalide.");
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("lowercases the hex and appends after the highest sort_order", async () => {
+    await addValue(color, "Vert", "#00FF00");
+    expect(inserted).toEqual({ group_id: "color", value_fr: "Vert", hex: "#00ff00", sort_order: 2 });
+  });
+
+  it("starts at sort_order 0 in an empty group and stores a null hex for text groups", async () => {
+    await addValue(group("g", "text", []), "XL", null);
+    expect(inserted).toEqual({ group_id: "g", value_fr: "XL", hex: null, sort_order: 0 });
+  });
+
+  it("truncates values to 60 characters", async () => {
+    await addValue(size, "x".repeat(80), null);
+    expect(String(inserted!["value_fr"])).toHaveLength(60);
+  });
+});
+
+/* ---------- updateValueField ---------- */
+
+describe("updateValueField", () => {
+  let payload: Row | undefined;
+
+  function setupUpdate(rows: { id: string }[] | null, error: { message: string } | null = null) {
+    payload = undefined;
+    h.from.mockImplementation(() => ({
+      update: (p: Row) => {
+        payload = p;
+        return { eq: () => ({ select: async () => ({ data: rows, error }) }) };
+      },
+    }));
+  }
+
+  it("refuses to blank the French value", async () => {
+    setupUpdate([{ id: "x" }]);
+    await expect(updateValueField("x", "value_fr", "  ")).rejects.toThrow("La valeur est requise.");
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid hex but accepts an empty one (stored as null)", async () => {
+    setupUpdate([{ id: "x" }]);
+    await expect(updateValueField("x", "hex", "red")).rejects.toThrow("Code couleur invalide.");
+    await updateValueField("x", "hex", "");
+    expect(payload).toEqual({ hex: null });
+  });
+
+  it("lowercases a valid hex", async () => {
+    setupUpdate([{ id: "x" }]);
+    await updateValueField("x", "hex", "#AABBCC");
+    expect(payload).toEqual({ hex: "#aabbcc" });
+  });
+
+  it("trims the French value and stores empty translations as null", async () => {
+    setupUpdate([{ id: "x" }]);
+    await updateValueField("x", "value_fr", "  Rouge  ");
+    expect(payload).toEqual({ value_fr: "Rouge" });
+    await updateValueField("x", "value_it", "   ");
+    expect(payload).toEqual({ value_it: null });
+  });
+
+  it("throws when no row was updated (RLS refusal or unknown id)", async () => {
+    setupUpdate([]);
+    await expect(updateValueField("x", "value_it", "Rosso")).rejects.toThrow(/Mise à jour refusée/);
+  });
+
+  it("surfaces database errors", async () => {
+    setupUpdate(null, { message: "boom" });
+    await expect(updateValueField("x", "value_it", "Rosso")).rejects.toThrow("boom");
+  });
+});
+
+/* ---------- saveStock ---------- */
+
+describe("saveStock", () => {
+  let upserted: Row[] | undefined;
+  let conflict: unknown;
+
+  function setupUpsert(returnCount?: number, error: { message: string } | null = null) {
+    upserted = undefined;
+    h.from.mockImplementation(() => ({
+      upsert: (rows: Row[], opts: unknown) => {
+        upserted = rows;
+        conflict = opts;
+        return {
+          select: async () => ({
+            data: error ? null : rows.slice(0, returnCount ?? rows.length).map((r) => ({ variant_id: r["variant_id"] })),
+            error,
+          }),
+        };
+      },
+    }));
+  }
+
+  const entry = (quantity: string, variantId = "v1") => ({ variantId, quantity });
+
+  it("does nothing for an empty list", async () => {
+    setupUpsert();
+    await saveStock([]);
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("upserts exactly one row per variant, always on the single store market, with parsed integers", async () => {
+    setupUpsert();
+    await saveStock([entry(" 12 "), entry("7", "v2")]);
+
+    expect(conflict).toEqual({ onConflict: "variant_id,market" });
+    expect(upserted).toHaveLength(2);
+    expect(upserted!.every((r) => r["market"] === MARKET_CODE)).toBe(true);
+    expect(upserted!.some((r) => r["market"] === "IT")).toBe(false);
+    const find = (v: string) => upserted!.find((r) => r["variant_id"] === v)!;
+    expect(find("v1")["quantity"]).toBe(12);
+    expect(find("v2")["quantity"]).toBe(7);
+  });
+
+  it("treats empty and whitespace-only fields as 0", async () => {
+    setupUpsert();
+    await saveStock([entry("   "), entry("", "v2")]);
+    expect(upserted).toHaveLength(2);
+    expect(upserted!.every((r) => r["quantity"] === 0)).toBe(true);
+  });
+
+  it("rejects decimals, negatives, text and out-of-range numbers with one generic message", async () => {
+    setupUpsert();
+    await expect(saveStock([entry("1.5")])).rejects.toThrow(/entier positif/);
+    await expect(saveStock([entry("-1")])).rejects.toThrow(/entier positif/);
+    await expect(saveStock([entry("abc")])).rejects.toThrow(/entier positif/);
+    await expect(saveStock([entry("1000001")])).rejects.toThrow(/entier positif/);
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("rejects exponent and hex notation", async () => {
+    setupUpsert();
+    await expect(saveStock([entry("1e3")])).rejects.toThrow(/entier positif/);
+    await expect(saveStock([entry("0x10")])).rejects.toThrow(/entier positif/);
+  });
+  it("accepts the upper bound (1,000,000)", async () => {
+    setupUpsert();
+    await saveStock([entry("1000000")]);
+    expect(upserted![0]!["quantity"]).toBe(1000000);
+  });
+
+  it("writes nothing if any entry is invalid", async () => {
+    setupUpsert();
+    await expect(saveStock([entry("1"), entry("x", "v2")])).rejects.toThrow();
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("throws a rights error when fewer rows come back than were sent", async () => {
+    setupUpsert(1);
+    await expect(saveStock([entry("1"), entry("2", "v2")])).rejects.toThrow(/droits insuffisants/);
+  });
+
+  it("surfaces database errors", async () => {
+    setupUpsert(undefined, { message: "db down" });
+    await expect(saveStock([entry("1")])).rejects.toThrow("db down");
+  });
+});
+
+/* ---------- deleteVariants ---------- */
+
+describe("deleteVariants", () => {
+  function setupDelete(data: { id: string }[] | null, error: { code?: string; message: string } | null = null) {
+    h.from.mockImplementation(() => ({
+      delete: () => ({ in: () => ({ select: async () => ({ data, error }) }) }),
+    }));
+  }
+
+  it("does nothing for an empty list", async () => {
+    await deleteVariants([]);
+    expect(h.from).not.toHaveBeenCalled();
+  });
+
+  it("deletes when every id is removed", async () => {
+    setupDelete([{ id: "a" }, { id: "b" }]);
+    await expect(deleteVariants(["a", "b"])).resolves.toBeUndefined();
+  });
+
+  it("maps a foreign-key violation (23503) to a friendly message", async () => {
+    setupDelete(null, { code: "23503", message: "fk violation" });
+    await expect(deleteVariants(["a"])).rejects.toThrow(/commande ou un panier/);
+  });
+
+  it("surfaces any other database error", async () => {
+    setupDelete(null, { code: "42501", message: "permission denied" });
+    await expect(deleteVariants(["a"])).rejects.toThrow("permission denied");
+  });
+
+  it("throws when fewer rows than requested were deleted (RLS or unknown id)", async () => {
+    setupDelete([{ id: "a" }]);
+    await expect(deleteVariants(["a", "b"])).rejects.toThrow(/Suppression refusée/);
+  });
+});
+
+===== E:\artyfam\supabase\migrations\20261122120000_001_admin_categories_products.sql =====
+
+-- 001: admin helper, category visibility, products status, admin RLS
+begin;
+
+do $$
+begin
+  if exists (select 1 from public.products
+             where status is null or status not in ('draft','published','hidden')) then
+    raise exception 'Pre-flight failed: products.status has NULL or unexpected values';
+  end if;
+  if exists (select 1 from public.categories
+             where name_fr is null or btrim(name_fr) = '') then
+    raise exception 'Pre-flight failed: category with blank name_fr';
+  end if;
+end $$;
+
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.admin_access a where a.user_id = (select auth.uid()));
+$$;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+create or replace function public.set_updated_at()
+returns trigger language plpgsql set search_path = ''
+as $$ begin new.updated_at := now(); return new; end $$;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
+
+alter table public.admin_access enable row level security;
+revoke all on public.admin_access from anon, authenticated;
+grant select on public.admin_access to authenticated;
+drop policy if exists "admin_access read own row" on public.admin_access;
+create policy "admin_access read own row" on public.admin_access
+  for select to authenticated using (user_id = (select auth.uid()));
+
+alter table public.categories
+  add column if not exists is_active     boolean     not null default true,
+  add column if not exists show_on_home  boolean     not null default true,
+  add column if not exists image_path    text,
+  add column if not exists updated_at    timestamptz not null default now();
+alter table public.categories drop constraint if exists categories_name_fr_not_blank;
+alter table public.categories add constraint categories_name_fr_not_blank check (btrim(name_fr) <> '');
+drop trigger if exists categories_set_updated_at on public.categories;
+create trigger categories_set_updated_at before update on public.categories
+  for each row execute function public.set_updated_at();
+
+alter table public.products add column if not exists is_featured boolean not null default false;
+alter table public.products alter column status set default 'draft';
+alter table public.products alter column status set not null;
+alter table public.products drop constraint if exists products_status_check;
+alter table public.products add constraint products_status_check
+  check (status in ('draft','published','hidden'));
+
+alter table public.categories enable row level security;
+alter table public.products   enable row level security;
+revoke all on public.categories, public.products from anon, authenticated;
+grant select on public.categories, public.products to anon, authenticated;
+grant insert, update         on public.categories to authenticated;
+grant insert, update, delete on public.products   to authenticated;
+
+drop policy if exists "public read categories"        on public.categories;
+drop policy if exists "public read active categories" on public.categories;
+drop policy if exists "admin manage categories"       on public.categories;
+create policy "public read active categories" on public.categories
+  for select to anon, authenticated using (is_active);
+create policy "admin manage categories" on public.categories
+  for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
+drop policy if exists "public read published products"                      on public.products;
+drop policy if exists "public read published products in active categories" on public.products;
+drop policy if exists "admin manage products"                               on public.products;
+create policy "public read published products in active categories" on public.products
+  for select to anon, authenticated
+  using (status = 'published'
+         and (category_id is null
+              or exists (select 1 from public.categories c
+                         where c.id = category_id and c.is_active)));
+create policy "admin manage products" on public.products
+  for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
+commit;
