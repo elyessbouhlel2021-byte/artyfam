@@ -3,8 +3,15 @@ import { daysFromToday, importSheinData, parseClipboard, type SheinResult, type 
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Erreur inconnue.");
 
+function sourceName(url: string | undefined): string {
+  const u = (url ?? "").toLowerCase();
+  if (u.includes("zalando-prive")) return "ZALANDO PRIV\u00c9";
+  if (u.includes("zalando")) return "ZALANDO";
+  return "SHEIN";
+}
+
 export function SheinImport({
-  productId, onDelivery,
+  productId, url, onDelivery,
 }: {
   productId?: string | undefined;
   url?: string;
@@ -16,6 +23,7 @@ export function SheinImport({
   const [plan, setPlan] = useState<StockPlan | null>(null);
   const [raw, setRaw] = useState<SheinResult | null>(null);
   const [manual, setManual] = useState("");
+  const source = sourceName(url);
 
   const run = async (text: string) => {
     setBusy(true); setError(null); setLines([]); setPlan(null); setRaw(null);
@@ -64,10 +72,10 @@ export function SheinImport({
     <div className="space-y-3">
       <button type="button" onClick={() => void paste()} disabled={busy}
         className="inline-flex h-9 items-center rounded-md border bg-card px-3 text-xs transition hover:bg-accent disabled:opacity-50">
-        {busy ? "Import…" : "Coller depuis SHEIN"}
+        {busy ? "Import…" : "Coller depuis un shop"}
       </button>
       <p className="text-xs text-muted-foreground">
-        1) Ouvrez la page SHEIN du produit, cliquez sur le favori « Copier SHEIN ». 2) Revenez ici et cliquez sur ce bouton.
+        {"1) Ouvrez la page " + source + " du produit, cliquez sur le favori \u00ab Copier " + source + " \u00bb. 2) Revenez ici et cliquez sur ce bouton."}
       </p>
 
       <details className="text-xs">

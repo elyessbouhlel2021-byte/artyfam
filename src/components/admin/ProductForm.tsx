@@ -252,9 +252,9 @@ export function ProductForm({ productId }: { productId?: string | undefined }) {
                   </div>
                 {values.origin === "italy" && (
                   <fieldset className="space-y-3 rounded-lg border bg-card p-4">
-                    <legend className="px-1 text-sm font-semibold">Produit d'Italie (SHEIN)</legend>
+                    <legend className="px-1 text-sm font-semibold">Produit d'Italie</legend>
                     <div>
-                      <label htmlFor={uid + "-src"} className={labelCls}>Lien SHEIN</label>
+                      <label htmlFor={uid + "-src"} className={labelCls}>Lien du produit</label>
                       <input id={uid + "-src"} type="url" className={inputCls} placeholder="https://it.shein.com/…" maxLength={500}
                         value={values.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} />
                       <p className="mt-1.5 text-xs text-muted-foreground">Visible uniquement dans l'administration.</p>
