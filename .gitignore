@@ -40,3 +40,6 @@ audit-grep.txt
 *.bak
 
 _backup/
+
+admin_code*.txt
+famelio_*.txt
