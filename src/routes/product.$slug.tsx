@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+﻿import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import { deliveryWindow, formatDeliveryWindow } from "@/lib/shop";
 import { ImagePlaceholder } from "@/components/store/bits";
 import { PriceTag } from "@/components/store/ProductCard";
 import { cn } from "@/lib/utils";
+import { ImageZoom } from "@/components/store/ImageZoom";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: async ({ params }) => {
@@ -106,15 +107,17 @@ function ProductPage() {
       </nav>
       <div className="grid gap-8 md:grid-cols-2 lg:gap-16">
         <div className="md:sticky md:top-24 md:self-start">
-          <div className="aspect-[4/5] overflow-hidden rounded-xl border bg-card">
-            <ImagePlaceholder
-              key={(color?.key ?? "none") + imgIdx}
-              src={images[imgIdx]}
-              alt={product.name[lang]}
-              tint={color?.hex}
-              label={color ? `${color.name[lang]} · ${imgIdx + 1}/${gallerySlots}` : " "}
-            />
-          </div>
+  <div className={images[imgIdx] ? "flex justify-center" : "aspect-[4/5] overflow-hidden rounded-xl border bg-card"}>
+  {images[imgIdx] ? (
+    <ImageZoom key={images[imgIdx]} src={images[imgIdx]} alt={product.name[lang]} />
+  ) : (
+    <ImagePlaceholder
+      alt={product.name[lang]}
+      tint={color?.hex}
+      label={color ? `${color.name[lang]} · ${imgIdx + 1}/${gallerySlots}` : " "}
+    />
+  )}
+</div>
           {(color || images.length > 1) && (
             <div className="mt-3 grid grid-cols-4 gap-2 sm:gap-3">
               {Array.from({ length: gallerySlots }, (_, i) => (
